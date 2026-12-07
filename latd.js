@@ -8,6 +8,7 @@
   var BY = {}; (LAT.sets || []).forEach(function (s) { (s.cards || []).forEach(function (c) { if (c.sec && c.f && c.b) (BY[c.sec] = BY[c.sec] || []).push(c); }); });
   var CUR = +LAT.current, NEW = 'WS ' + CUR; if (!BY[NEW]) return;
   var POOL = []; for (var n = 1; n <= CUR - 10; n++) if (BY['WS ' + n]) POOL.push('WS ' + n);
+  var MERK = (D.merkClaude && typeof D.merkClaude === 'object') ? D.merkClaude : {}; /* vorab erzeugte Merkhilfen (Web-Version) */
   var KEY = 'latd-v1', HK = 'latd-hint', MAXF = 1, PR_N = 20;
   function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function today() { return iso(new Date()); }
@@ -104,7 +105,7 @@
       h = head(ui.pass ? '🎉 Bestanden' : '✗ Nicht bestanden') + '<div class="big">' + ui.right + ' / ' + ui.n + '</div><p>' + (ui.pass ? esc(st3.t) + ' geschafft' + (ui.err.length ? ' mit ' + ui.err.length + ' Fehler' : ' ohne Fehler') + '.' : ui.err.length + ' Fehler – erlaubt ist höchstens ' + MAXF + '. Der ganze Test muss nochmal gemacht werden.') + '</p>' + (ui.pass ? '<p class="meta">' + (ui.got ? '+' + ui.got + ' Punkte zum Abschluss · ' : '') + 'Pro richtigem Wort gibt es sofort Punkte, für den ganzen Teil bis zu ' + PB[st3.id] + ' (einmal pro Tag).</p>' : '') +
         (ui.err.length ? '<p class="meta">Tipp auf einen Fehler für die richtige Antwort und eine Merkhilfe.</p><div class="mis">' + ui.err.map(function (e, j) { return '<button type="button" data-ldmis="' + j + '"><b>' + esc(e.c.f) + '</b> <small>· deine Antwort: ' + esc(e.v || '–') + '</small></button>'; }).join('') + '</div>' : '') +
         '<div class="row">' + (ui.pass ? '<button type="button" class="b" data-ldhome>Weiter</button>' : '<button type="button" class="b" data-ldtest="' + ui.i + '">Test nochmal</button>' + (st3.exam ? '' : '<button type="button" class="b s" data-ldgo="' + ui.i + '">Nochmal lernen</button>')) + '</div>';
-      if (ui.pop != null) { var e = ui.err[ui.pop], hint = (load(HK) || {})[e.c.f]; h += '<div class="pop" data-ldpopx><div role="dialog" aria-modal="true"><h4>' + esc(e.c.f) + '</h4><div>Richtig: <b>' + esc(e.c.b) + '</b></div><div class="meta">Deine Antwort: ' + esc(e.v || '–') + (e.c.src ? ' · ' + esc(e.c.src) : '') + '</div><div class="merk">💡 ' + (hint ? esc(hint) : ui.hintMsg ? esc(ui.hintMsg) : 'Merkhilfe wird geholt …') + '</div><div class="row"><button type="button" class="b s" data-ldpopx>Schließen</button></div></div></div>'; }
+      if (ui.pop != null) { var e = ui.err[ui.pop], hint = (load(HK) || {})[e.c.f] || MERK[e.c.f]; h += '<div class="pop" data-ldpopx><div role="dialog" aria-modal="true"><h4>' + esc(e.c.f) + '</h4><div>Richtig: <b>' + esc(e.c.b) + '</b></div><div class="meta">Deine Antwort: ' + esc(e.v || '–') + (e.c.src ? ' · ' + esc(e.c.src) : '') + '</div><div class="merk">💡 ' + (hint ? esc(hint) : ui.hintMsg ? esc(ui.hintMsg) : 'Merkhilfe wird geholt …') + '</div><div class="row"><button type="button" class="b s" data-ldpopx>Schließen</button></div></div></div>'; }
     }
     savePos(); dlg.innerHTML = h + '</div>'; if (window.fixInk) fixInk(dlg);
     var inp = dlg.querySelector('#ldIn'); if (inp) setTimeout(function () { (ui && ui.fb ? dlg.querySelector('form .b') : inp).focus(); }, 0);
@@ -117,9 +118,9 @@
   }
   var sample = null;
   async function hint(e) {
-    var H = load(HK) || {}; if (H[e.c.f]) return;
+    var H = load(HK) || {}; if (H[e.c.f] || MERK[e.c.f]) return;
     try { sample = sample || (window.claude && typeof claude.use === 'function' ? await claude.use('sample') : null); } catch (x) {}
-    if (!sample) { ui.hintMsg = 'Die Merkhilfe gibt es nur in der Claude-App mit Anmeldung.'; draw(); return; }
+    if (!sample) { ui.hintMsg = 'Für dieses Wort gibt es noch keine Merkhilfe – in der Claude-App kann die KI eine schreiben.'; draw(); return; }
     var q = 'Lateinische Vokabel: "' + e.c.f + '" = "' + e.c.b + '". Ein Schüler (9. Klasse, Bayern) hat sie falsch übersetzt' + (e.v ? ' mit "' + e.v + '"' : '') + '.\n' +
       'Gib eine kurze, einprägsame Merkhilfe auf Deutsch (höchstens 2 Sätze): am besten ein echtes deutsches, englisches oder französisches Wort, das von diesem lateinischen Wort abstammt, oder eine bildhafte Eselsbrücke. Nenne nur Ableitungen, die wirklich stimmen. Antworte NUR mit JSON: {"merk":"..."}';
     try { var r = await sample.json(q, { modelTier: 'quick' }); if (r && r.merk) { H = load(HK) || {}; H[e.c.f] = String(r.merk).slice(0, 400); store(HK, H); } else ui.hintMsg = 'Keine Merkhilfe bekommen. Tipp nochmal auf den Fehler.'; }

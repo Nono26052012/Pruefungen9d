@@ -152,13 +152,22 @@ async function readData() {
   }
   const b64 = (t) => Uint8Array.from(atob(String(t).trim()), (c) => c.charCodeAt(0));
   const priv = await crypto.subtle.importKey('pkcs8', b64(s.val()), { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']);
+  const dec = async (txt) => {
+    const buf = b64(txt), n = (buf[0] << 8) | buf[1];
+    const aesRaw = await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, priv, buf.slice(2, 2 + n));
+    const aes = await crypto.subtle.importKey('raw', aesRaw, 'AES-GCM', false, ['decrypt']);
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(2 + n, 14 + n) }, aes, buf.slice(14 + n));
+    return new TextDecoder().decode(plain);
+  };
   const res = await fetch(BASE + 'daten.enc', { cache: 'no-cache' });
   if (!res.ok) throw Object.assign(new Error('daten.enc fehlt'), { code: 'no-data' });
-  const buf = b64(await res.text()), n = (buf[0] << 8) | buf[1];
-  const aesRaw = await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, priv, buf.slice(2, 2 + n));
-  const aes = await crypto.subtle.importKey('raw', aesRaw, 'AES-GCM', false, ['decrypt']);
-  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(2 + n, 14 + n) }, aes, buf.slice(14 + n));
-  return new TextDecoder().decode(plain);
+  let text = await dec(await res.text());
+  /* Merkhilfen für Latein-Vokabeln (merk.enc, gleiches Format) – optional; fehlt die Datei, läuft die App wie bisher */
+  try {
+    const mr = await fetch(BASE + 'merk.enc', { cache: 'no-cache' });
+    if (mr.ok) { const d = JSON.parse(text); d.merkClaude = JSON.parse(await dec(await mr.text())); text = JSON.stringify(d); }
+  } catch (e) {}
+  return text;
 }
 async function start(user) {
   UID = user.uid; showErr('');
