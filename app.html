@@ -944,7 +944,7 @@ function startWrite(id, wid, taskKey, mode0) {
       done(nk, frac > nk / K ? ' gefunden, dazu ' + nt + ' von ' + terms.length + ' Fachbegriffen (zählen mit)' : null, frac);
       if (terms.length) modal.querySelector('#wres').insertAdjacentHTML('afterbegin', '<p class="tip" style="margin:6px 0 8px"><b>Fachbegriffe:</b> ' + terms.map((t, i) => (th[i] ? '✓ ' : '✗ ') + esc(t)).join(' · ') + '</p>');
       /* KI-Modus: die KI schaut sich deine getippte Antwort an und gibt Feedback wie eine Lehrkraft */
-      if (raw.trim()) modal.querySelector('#wres').insertAdjacentHTML('beforeend', '<div class="row"><button class="btn" data-wai>🤖 KI-Feedback zu meiner Antwort</button></div><div id="waibox"></div>');
+      if (raw.trim() && !(window.claude && window.claude.web)) modal.querySelector('#wres').insertAdjacentHTML('beforeend', '<div class="row"><button class="btn" data-wai>🤖 KI-Feedback zu meiner Antwort</button></div><div id="waibox"></div>');
       return;
     }
     const wai = ev.target.closest('[data-wai]');
@@ -1085,7 +1085,7 @@ function tipsHtml(ex, wrong) {
       '<ul>' + g.items.map(w => '<li><span class="meta">' + esc(w.q.q) + '</span><br>Richtig: <b>' + esc(w.q.o[w.q.a]) + '</b>' + (w.q.why ? ' – ' + esc(w.q.why) : '') + '</li>').join('') + '</ul>' +
       (g.hit ? '<button class="sm" data-tiplearn="' + esc(g.hit.set) + '" data-unit="' + esc(g.hit.u.id) + '">Einheit wiederholen</button>' : '') + '</div>';
   };
-  const n = errCount(ex), canAi = !!(window.claude && typeof claude.use === 'function');
+  const n = errCount(ex), canAi = !!(window.claude && typeof claude.use === 'function' && !window.claude.web);
   return '<div class="tips"><h4>Lerntipps aus deinen Fehlern</h4><p class="lead">' + lead + '</p>' + groups.slice(0, 4).map(box).join('') +
     '<div class="prac" style="margin-top:10px">' + (n ? '<button class="sm main" data-errquiz-in>Nur Fehler üben (' + n + ')</button>' : '') +
     (canAi ? '<button class="sm" data-aitip>Persönliche Tipps von Claude</button>' : '') + '</div><div id="aitip"></div></div>';
@@ -2069,6 +2069,8 @@ function openSettings() {
       Object.entries(BGS).map(([k, n]) => '<button type="button" data-bgk="' + k + '" aria-pressed="' + (s.bg === k) + '">' + n + '</button>').join('') +
       ABG.map(([k, n], i) => i < u ? '<button type="button" data-bgk="' + k + '" aria-pressed="' + (s.bg === k) + '">' + n + '</button>' : '<button type="button" class="lock" data-lock="' + k + '" data-ln="' + n + '" data-lw="' + (i + 1) + '" aria-pressed="false" title="Noch gesperrt – antippen zum Ausprobieren">🔒 ' + n + ' <small>' + (i + 1) + '. Woche</small></button>').join('') + '</div><div class="abgprev" id="abgPrev" hidden></div>'; })() +
     (() => { const u = abgUn(), cl2 = cbgList(); let h = '<h4>Eigene Wünsche ' + (u >= 10 ? '✨' : '🔒') + '</h4>';
+      /* Web-Version: keine KI – eigene Wünsche gibt es nur in der Claude-App; schon erstellte bleiben auswählbar */
+      if ((window.claude && window.claude.web)) return cl2.length ? h + '<div class="sw" style="margin-bottom:10px">' + cl2.map(c => '<button type="button" data-bgk="c-' + c.id + '" aria-pressed="' + (s.bg === 'c-' + c.id) + '">' + esc(c.name) + '</button>').join('') + '</div>' : '';
       if (u < 10) return h + '<p class="abginfo">Ab der 10. Woche (wenn alle animierten Hintergründe frei sind) kannst du dir hier eigene Hintergründe und Hauptfarben wünschen. Die KI baut sie dann für dich. Noch ' + (10 - u) + (10 - u === 1 ? ' Woche.' : ' Wochen.') + '</p>';
       return h + '<p class="abginfo">Beschreib, wie dein Hintergrund und deine Hauptfarbe aussehen sollen, zum Beispiel „Nachthimmel mit lila Polarlicht und Sternen, Hauptfarbe türkis“. Die KI baut ihn, danach kannst du ihn hier jederzeit wieder auswählen.</p>' +
         (cl2.length ? '<div class="sw" style="margin-bottom:10px">' + cl2.map(c => '<button type="button" data-bgk="c-' + c.id + '" aria-pressed="' + (s.bg === 'c-' + c.id) + '">' + esc(c.name) + '<span class="cdel" data-cdel="' + c.id + '" role="button" aria-label="Löschen">×</span></button>').join('') + '</div>' : '') +
@@ -3559,7 +3561,6 @@ new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)if(ms[i].addedNode
 <script src="calc.js?v=202612071019"></script>
 <script src="phase.js?v=202612071019"></script>
 <script src="hwfoto.js?v=202612071019"></script>
-<script src="ki.js?v=202612071019"></script>
 <script src="aussprache.js?v=202612071019"></script>
 </body>
 </html>
@@ -4644,7 +4645,7 @@ new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)if(ms[i].addedNode
 <script src="lernkurve.js?v=202612071019"></script>
 <script src="abo.js?v=202612071019"></script>
 <script src="anleitung.js?v=202612071019"></script>
-<script src="schreib.js?v=202612071019"></script><script src="latd.js?v=202612071019"></script><script src="zeit.js?v=202612071019"></script>
+<script src="latd.js?v=202612071019"></script><script src="zeit.js?v=202612071019"></script>
 <script>
 /* Sternenhimmel: bunte Sterne in der eigenen Hauptfarbe (und Nachbartönen), als zufällige Sternfelder erzeugt */
 (function () {

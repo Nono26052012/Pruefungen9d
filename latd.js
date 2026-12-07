@@ -1,6 +1,6 @@
 /* Latein-Tagestraining: jeden Tag 1) neuester Wortschatz, 2) ein alter Block (mind. 10 WS zurück, alle alten WS in höchstens 30 Tagen),
    3) Abschlussprüfung mit 20 Wörtern aus beidem. Jeder Teil: erst lernen, dann Test mit höchstens 1 Fehler, sonst von vorn.
-   Fehler kann man antippen: richtige Antwort + Merkhilfe (KI). */
+   Fehler kann man antippen: richtige Antwort + Merkhilfe (vorab erzeugt; in der Claude-App sonst per KI). */
 (function () {
   'use strict';
   var D = {}; try { D = JSON.parse(document.getElementById('app-data').textContent); } catch (e) {}
@@ -119,8 +119,9 @@
   var sample = null;
   async function hint(e) {
     var H = load(HK) || {}; if (H[e.c.f] || MERK[e.c.f]) return;
+    if ((window.claude && window.claude.web)) { ui.hintMsg = 'Für dieses Wort gibt es noch keine Merkhilfe.'; draw(); return; }
     try { sample = sample || (window.claude && typeof claude.use === 'function' ? await claude.use('sample') : null); } catch (x) {}
-    if (!sample) { ui.hintMsg = 'Für dieses Wort gibt es noch keine Merkhilfe – in der Claude-App kann die KI eine schreiben.'; draw(); return; }
+    if (!sample) { ui.hintMsg = 'Für dieses Wort gibt es noch keine Merkhilfe.'; draw(); return; }
     var q = 'Lateinische Vokabel: "' + e.c.f + '" = "' + e.c.b + '". Ein Schüler (9. Klasse, Bayern) hat sie falsch übersetzt' + (e.v ? ' mit "' + e.v + '"' : '') + '.\n' +
       'Gib eine kurze, einprägsame Merkhilfe auf Deutsch (höchstens 2 Sätze): am besten ein echtes deutsches, englisches oder französisches Wort, das von diesem lateinischen Wort abstammt, oder eine bildhafte Eselsbrücke. Nenne nur Ableitungen, die wirklich stimmen. Antworte NUR mit JSON: {"merk":"..."}';
     try { var r = await sample.json(q, { modelTier: 'quick' }); if (r && r.merk) { H = load(HK) || {}; H[e.c.f] = String(r.merk).slice(0, 400); store(HK, H); } else ui.hintMsg = 'Keine Merkhilfe bekommen. Tipp nochmal auf den Fehler.'; }

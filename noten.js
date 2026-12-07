@@ -125,7 +125,7 @@ function pRender(msg){
   pv.innerHTML='<div class="ps" role="dialog" aria-modal="true" aria-label="Fotos"><div class="pt"><h3>'+esc(s.n)+' · Note '+g.v+(g.l?' · '+esc(g.l):'')+'</h3><button class="px" data-p="close" aria-label="Schließen">×</button></div>'+
     '<div class="pg">'+ids.map(function(id,k){return '<div class="pi"><img data-p="zoom" data-k="'+k+'" alt="Foto '+(k+1)+'"><button data-p="rm" data-k="'+k+'" aria-label="Foto löschen">×</button></div>';}).join('')+'</div>'+
     (ids.length?'':'<p class="pn" style="margin:0 0 14px">Noch keine Fotos. Fotografiere zum Beispiel die korrigierte Ex oder Schulaufgabe.</p>')+
-    (ids.length?'<button class="padd pki" data-p="prep">📝 Damit für die nächste Prüfung üben</button>':'')+(ids.length&&window.KI?'<button class="padd pki" data-p="ki">🤖 Frag die KI zu diesem Leistungsnachweis</button>':'')+'<button class="padd" data-p="add">📷 Foto aufnehmen oder auswählen</button><input type="file" accept="image/*" multiple hidden id="ntpf">'+
+    (ids.length&&!(window.claude && window.claude.web)?'<button class="padd pki" data-p="prep">📝 Damit für die nächste Prüfung üben</button>':'')+(ids.length&&window.KI?'<button class="padd pki" data-p="ki">🤖 Frag die KI zu diesem Leistungsnachweis</button>':'')+'<button class="padd" data-p="add">📷 Foto aufnehmen oder auswählen</button><input type="file" accept="image/*" multiple hidden id="ntpf">'+
     '<p class="pn">'+(msg?esc(msg)+' ':'')+'Die Fotos bleiben nur auf diesem Gerät und sind für niemanden sonst sichtbar.</p></div>';
   pFree();pv.querySelectorAll('img[data-k]').forEach(function(im){var id=ids[+im.dataset.k];pGet(id).then(function(b){if(b){var u=URL.createObjectURL(b);pUrls.push(u);im.src=u;}}).catch(function(){});});
 }
