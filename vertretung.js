@@ -35,7 +35,8 @@
     '#vtbox .vh{min-width:46px;font-weight:700;font-variant-numeric:tabular-nums}#vtbox .vs{flex:1;font-weight:600}' +
     '#vtbox .vb{font-size:13px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap}' +
     '#vtbox .vb.x{background:#e03131;color:#fff}#vtbox .vb.v{background:#f08c00;color:#1d1d21}#vtbox .vb.r{background:#3382dc;color:#fff}' +
-    '#vtbox .vi{font-size:12.5px;color:var(--soft)}';
+    '#vtbox .vi{font-size:12.5px;color:var(--soft)}' +
+    '#vtbox .vwarn{font-size:13.5px;line-height:1.35;background:rgba(224,49,49,.1);border-radius:10px;padding:8px 10px;margin:0 0 6px}';
   document.head.appendChild(css);
 
   /* Datum zu einem Wochentag in der angezeigten Woche (am Wochenende: nächste Woche) */
@@ -60,13 +61,14 @@
     var tm = new Date(); tm.setDate(tm.getDate() + 1); var tomorrow = iso(tm), today = iso(new Date()), days = (V && V.days || []).filter(function (d) { return d.date >= today; }).slice(0, 2);
     var list = days.map(function (d) { return { d: d.date, rows: rowsFor(d.date) }; }).filter(function (x) { return x.rows.length; });
     var box = document.getElementById('vtbox');
-    if (!list.length) { if (box) box.remove(); return; }
+    var warn = !!(V && V.login);
+    if (!list.length && !warn) { if (box) box.remove(); return; }
     var n = list.reduce(function (a, x) { return a + x.rows.length; }, 0);
-    var h = '<h2>🔁 Vertretungen <small>' + n + (n === 1 ? ' Änderung' : ' Änderungen') + (V.stand ? ' · Stand ' + esc(V.stand) : '') + '</small></h2>' +
+    var h = (warn ? '<div class="vwarn">⚠️ <b>Vertretungsplan gerade nicht aktuell</b> – das Eltern-Portal hat die App abgemeldet' + (V.geprueft ? ' (geprüft ' + esc(V.geprueft) + ')' : '') + '. Bitte selbst im Eltern-Portal nachschauen. Noah muss sich im eingebauten Browser der Claude-App neu anmelden.</div>' : '') + (!list.length ? '' : '<h2>🔁 Vertretungen <small>' + n + (n === 1 ? ' Änderung' : ' Änderungen') + (V.stand ? ' · Stand ' + esc(V.stand) : '') + '</small></h2>' +
       list.map(function (x) {
         return '<div class="vd">' + (x.d === today ? 'Heute, ' : x.d === tomorrow ? 'Morgen, ' : '') + niceDay(x.d) + '</div>' +
           x.rows.map(function (r) { var k = kind(r); return '<div class="vr"><span class="vh">' + esc(r.h) + '. Std.</span><span class="vs">' + esc(subName(r.f)) + '<br><span class="vi">' + esc(r.info || '') + (r.vt ? ' · Lehrkraft ' + esc(r.vt) : '') + (r.r ? ' · Raum ' + esc(r.r) : '') + '</span></span><span class="vb ' + k + '">' + esc(label(r)) + '</span></div>'; }).join('');
-      }).join('');
+      }).join('') + '');
     if (!box) { box = document.createElement('div'); box.id = 'vtbox'; }
     if (box.nextSibling !== hero) hero.parentNode.insertBefore(box, hero);
     if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; }
