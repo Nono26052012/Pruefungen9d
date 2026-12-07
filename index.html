@@ -102,6 +102,7 @@ const DB = {
 };
 const USER = {
   id: async () => UID ? 'u_' + UID : null,
+  canEdit: async () => false,
   profiles: async (ids) => {
     const out = {};
     await Promise.all((ids || []).map(async (id) => { try { const s = await get(ref(db, 'profiles/' + id)); if (s.exists()) out[id] = s.val(); } catch (e) {} }));
