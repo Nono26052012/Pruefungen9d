@@ -2439,7 +2439,7 @@ new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)if(ms[i].addedNode
   var devUid = null;
   (async function () { try { if (window.claude && typeof claude.use === 'function') { var u = await claude.use('user'); devUid = u ? await u.id() : null; if (devUid === NOAH) paint(); } } catch (e) {} })();
   function devStreak() {
-    if ((window.MY_UID || devUid) !== NOAH) return 0;
+    var cu = null; try { cu = localStorage.getItem('claude-uid'); } catch (e) {} if ((window.MY_UID || devUid) !== NOAH && cu !== NOAH) return 0;
     var ks = Object.keys(z.d || {}).filter(function (k) { return (z.d[k] || 0) > 0; }).sort(); if (!ks.length || ks[0] > '2026-11-24') ks = ['2026-11-24'];
     var a = new Date(ks[0] + 'T12:00:00'), b = new Date(); b.setHours(12, 0, 0, 0);
     return Math.max(1, Math.round((b - a) / 864e5) + 1);

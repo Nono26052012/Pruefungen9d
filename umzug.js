@@ -5,7 +5,7 @@
    Abo/Bezahlung und Meldungen werden bewusst nicht übernommen. */
 (function () {
   var KEYS = ["klasse-done", "klasse-sched", "klasse-best", "klasse-boxes", "klasse-prefs", "theme-v1", "noten-v1", "tests-v1", "pt-stats", "klasse-pts", "lern-zeit-v1", "schach-gh", "hausi-v1", "tut-v1", "latd-v1", "latd-pos", "hw-zeit-v1"];
-  var DOC = 'fortschritt-9d', PRE = 'P9D-UMZUG-1:';
+  var DOC = 'fortschritt-9d', PRE = 'P9D-UMZUG-1:', PRE2 = 'P9D-UMZUG-2:';
   var isWeb = function () { return !!(window.claude && window.claude.web); };
   var lsGet = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
   var lsPut = function (k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -27,16 +27,26 @@
   /* Text <-> Code (gzip + Base64, falls der Browser das kann) */
   function b64(bytes) { var s = ''; for (var i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); }
   function unb64(t) { var s = atob(t); var u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+  /* Neuer Code (Version 2): Base32 – Groß-/Kleinschreibung ist egal, verwechselbare Zeichen (O/0, I/L/1) werden erkannt */
+  var B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+  function b32(bytes) { var out = '', v = 0, n = 0; for (var i = 0; i < bytes.length; i++) { v = (v << 8) | bytes[i]; n += 8; while (n >= 5) { out += B32[(v >>> (n - 5)) & 31]; n -= 5; } v &= 255; } if (n > 0) out += B32[(v << (5 - n)) & 31]; return out; }
+  function unb32(t) { t = t.toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1').replace(/[^0-9A-Z]/g, ''); var out = [], v = 0, n = 0; for (var i = 0; i < t.length; i++) { var x = B32.indexOf(t[i]); if (x < 0) throw new Error('Der Code ist beschädigt.'); v = ((v << 5) | x) & 0xffff; n += 5; if (n >= 8) { out.push((v >>> (n - 8)) & 255); n -= 8; } } return new Uint8Array(out); }
+  var J = function (v) { try { return typeof v === 'string' ? JSON.parse(v) : null; } catch (e) { return null; } };
+  /* Punkte: nie den kleineren Stand nehmen (jedes Feld einzeln das Maximum) */
+  function mergePts(list) { var best = null; list.forEach(function (o) { if (o && typeof o === 'object' && (!best || (+o.total || 0) > (+best.total || 0))) best = o; }); if (!best) return null; var m = {}; for (var k in best) m[k] = best[k]; ['ytot', 'total', 'lv'].forEach(function (f) { list.forEach(function (o) { if (o && +o[f] > (+m[f] || 0)) m[f] = +o[f]; }); }); return m; }
+  /* Lernzeit (daraus kommt die Serie): pro Tag das Maximum */
+  function mergeZeit(list) { var m = null; list.forEach(function (o) { if (!o || typeof o !== 'object') return; if (!m) { m = {}; for (var k in o) m[k] = o[k]; m.d = {}; } var d = o.d || {}; for (var day in d) if ((+d[day] || 0) > (+m.d[day] || 0)) m.d[day] = +d[day]; }); return m; }
   async function pipe(bytes, stream) { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer()); }
   async function pack(obj) {
     var raw = new TextEncoder().encode(JSON.stringify(obj));
-    if (typeof CompressionStream === 'function') { try { return PRE + 'z' + b64(await pipe(raw, new CompressionStream('gzip'))); } catch (e) {} }
-    return PRE + 'p' + b64(raw);
+    if (typeof CompressionStream === 'function') { try { return PRE2 + 'Z' + b32(await pipe(raw, new CompressionStream('gzip'))); } catch (e) {} }
+    return PRE2 + 'P' + b32(raw);
   }
   async function unpack(text) {
-    var t = String(text || '').replace(/\s+/g, ''), i = t.indexOf(PRE);
-    if (i < 0) throw new Error('Das ist kein Umzugs-Code. Er beginnt mit „' + PRE + '“.');
-    t = t.slice(i + PRE.length); var kind = t.charAt(0), bytes = unb64(t.slice(1));
+    var t = String(text || '').replace(/\s+/g, ''), up = t.toUpperCase(), i2 = up.indexOf(PRE2), i = t.indexOf(PRE), kind, bytes;
+    if (i2 >= 0) { t = t.slice(i2 + PRE2.length); kind = t.charAt(0).toLowerCase(); bytes = unb32(t.slice(1)); }
+    else if (i >= 0) { t = t.slice(i + PRE.length); kind = t.charAt(0); bytes = unb64(t.slice(1)); }
+    else throw new Error('Das ist kein Umzugs-Code. Er beginnt mit „' + PRE2 + '“.');
     if (kind === 'z') { if (typeof DecompressionStream !== 'function') throw new Error('Dieser Browser kann den Code nicht lesen. Nimm einen aktuellen Browser.'); bytes = await pipe(bytes, new DecompressionStream('gzip')); }
     else if (kind !== 'p') throw new Error('Der Code ist beschädigt.');
     var o = JSON.parse(new TextDecoder().decode(bytes));
@@ -53,13 +63,23 @@
     var lb = null, ex = null;
     try { lb = await rd(a.db, 'lb/' + a.id); } catch (e) {}
     try { ex = await rd(a.db, 'ex/' + a.id); } catch (e) {}
+    /* Punkte und Lernzeit aus diesem Gerät, dem Konto und der Rangliste zusammenführen – sonst fehlt, was auf anderen Geräten gesammelt wurde */
+    var pts = mergePts([J(lsGet('klasse-pts')), J(rv['klasse-pts']), lb && { total: +lb.total || 0, ytot: +lb.ytot || 0 }]);
+    if (pts) vals['klasse-pts'] = JSON.stringify(pts);
+    var zt = mergeZeit([J(lsGet('lern-zeit-v1')), J(rv['lern-zeit-v1'])]);
+    if (zt) vals['lern-zeit-v1'] = JSON.stringify(zt);
     var name = lb && lb.name ? String(lb.name) : '';
-    return { code: await pack({ v: 1, at: Date.now(), name: name, vals: vals, lb: lb, ex: ex }), name: name, n: Object.keys(vals).length };
+    return { code: await pack({ v: 1, at: Date.now(), name: name, cuid: a.id, vals: vals, lb: lb, ex: ex }), name: name, n: Object.keys(vals).length };
   }
 
   /* Web-Version: Code übernehmen */
   async function useCode(o) {
     var a = await api(), ts = Date.now();
+    /* was in der Web-Version schon gesammelt wurde, nicht verlieren */
+    var pts = mergePts([J(o.vals['klasse-pts']), J(lsGet('klasse-pts'))]); if (pts) o.vals['klasse-pts'] = JSON.stringify(pts);
+    var zt = mergeZeit([J(o.vals['lern-zeit-v1']), J(lsGet('lern-zeit-v1'))]); if (zt) o.vals['lern-zeit-v1'] = JSON.stringify(zt);
+    if (o.lb && pts && 'total' in o.lb) { o.lb.total = Math.max(+o.lb.total || 0, +pts.total || 0); }
+    if (typeof o.cuid === 'string') lsPut('claude-uid', o.cuid);
     var p = a.db.collection('data/users/' + a.id).doc(DOC);
     await p.set({ ts: ts, vals: o.vals });
     if (o.lb && typeof o.lb === 'object') await a.db.doc('lb/' + a.id).set(o.lb);
