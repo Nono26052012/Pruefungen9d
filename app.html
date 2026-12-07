@@ -2008,7 +2008,7 @@ function openSettings() {
     '<h4>Deine Angaben</h4><p class="meta" style="margin:8px 0 4px"><b>Religion / Ethik</b></p><div class="sw">' + [['eth', 'Ethik'], ['rk', 'Katholisch'], ['ev', 'Evangelisch']].map(r => '<button type="button" data-setrel="' + r[0] + '" aria-pressed="' + (!!prefs && prefs.rel === r[0]) + '">' + r[1] + '</button>').join('') + '</div><p class="meta" style="margin:6px 0 0">Bestimmt, welche Prüfungen, welcher Stundenplan-Eintrag und welche Lernpläne du siehst.</p>' +
     '<p class="meta" style="margin:14px 0 4px"><b>Klasse</b></p><label class="kltxt"><input type="text" data-lbkl value="' + ((prefs && prefs.kl) || '9d') + '" maxlength="4" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Meine Klasse, zum Beispiel 9d"></label><p class="meta" style="margin:6px 0 0">Für den Klassenschnitt in der Notenrangliste. Andere Klassen als die 9d sehen die Prüfungen in Ethik und Evangelisch (gemischte Gruppen) und die Prüfungen, die jemand aus ihrer Klasse über „Stoff einreichen“ im Kalender eingetragen hat; Stundenplan, Vertretungen und Hausaufgaben gibt es nur für die 9d.</p>' +
     (document.getElementById('edit') ? '<div class="sw" style="margin-top:12px"><button type="button" data-redo>Freie Tage und Lernzeit ändern</button></div>' : '') +
-    '<h4>Hilfe</h4><div class="sw"><button type="button" data-tut>❓ Anleitung: Was kann die App?</button><button type="button" data-tut="home">📲 Auf den Home-Bildschirm</button></div>' +
+    '<h4>Hilfe</h4><div class="sw"><button type="button" data-tut>❓ Anleitung: Was kann die App?</button><button type="button" data-tut="home">📲 Auf den Home-Bildschirm</button>' + (window.UMZUG ? '<button type="button" data-umzug>' + UMZUG.label() + '</button>' : '') + '</div>' +
     '<p class="modeinfo">Du bearbeitest gerade den <b>' + (m === 'dark' ? 'Dunkelmodus' : 'Hellmodus') + '</b>. Der ' + other + ' behält seine eigenen Einstellungen. Um ihn zu ändern, schalte dein Gerät in den ' + other + '.</p>' +
     cfOpen('c', 'Hauptfarbe', 'var(--blue)', 'Knöpfe, Markierungen, Countdown') +
     (() => { let o = '', cm = 'regler', nm = false; try { if (window.PTS && PTS.cmode) { o = PTS.opts(); cm = PTS.cmode(); nm = PTS.named(); } } catch (e) {}
@@ -4585,7 +4585,7 @@ new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)if(ms[i].addedNode
 </script>
 
 
-<script src="schach.js"></script><script src="vertretung.js"></script>
+<script src="schach.js"></script><script src="vertretung.js"></script><script src="umzug.js"></script>
 <script src="stoff.js"></script>
 <script src="abo.js"></script>
 <script src="anleitung.js"></script>
