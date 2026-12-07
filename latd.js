@@ -154,9 +154,20 @@
     if (ev.key === 'Escape') { if (ui && ui.pop != null) { ui.pop = null; draw(); } else close(); }
     else if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches && ev.target.matches('[data-ldflip]')) { ev.preventDefault(); ui.flip = !ui.flip; draw(); }
   });
+  /* Latein-Schnitt aus dem Notenrechner (noten-v1), gleiche Rechnung wie dort: Hauptfach 2 × Schulaufgaben : 1 × kleine Leistungsnachweise */
+  function latAvg() {
+    var N = load('noten-v1'); if (!N || !N.subjects) return null;
+    var s = N.subjects.find(function (x) { return /latein/i.test(x.n || ''); }); if (!s || !s.g || !s.g.length) return null;
+    var mean = function (a) { var t = 0; a.forEach(function (g) { t += +g.v; }); return a.length ? t / a.length : null; };
+    if (!s.haupt) return mean(s.g);
+    var G = mean(s.g.filter(function (g) { return g.t === 'gross'; })), K = mean(s.g.filter(function (g) { return g.t === 'klein'; }));
+    return G != null && K != null ? (2 * G + K) / 3 : (G != null ? G : K);
+  }
   function todayRow() {
     var td = document.getElementById('today'); if (!td) return;
     try { if (document.documentElement.classList.contains('kl-other')) return; } catch (e) {}
+    /* Web-Version: das Tagestraining gibt es nur, wenn der eigene Latein-Schnitt schlechter als 3,5 ist (ohne Lateinnoten: keins) */
+    var la = latAvg(); if (!(la != null && la > 3.5)) { var old = td.querySelector('.ldrow'); if (old) old.remove(); return; }
     var k = nDone(), all = k === STEPS.length, r = td.querySelector('.ldrow'), txt = 'Latein-Tagestraining: ' + esc(NEW) + (OLD.length ? ', ' + esc(OLD.join(', ')) : '') + ' und Abschlussprüfung <span class="min">· ' + k + '/' + STEPS.length + ' geschafft</span>';
     var html = '<span style="flex:none;width:24px;text-align:center" aria-hidden="true">' + (all ? '✅' : '🏛️') + '</span><label style="cursor:pointer" data-ldopen><span class="tag">Latein</span>' + txt + '</label><button type="button" class="go" data-ldopen>' + (all ? 'Ansehen' : k ? 'Weiter' : 'Starten') + '</button>';
     if (r) { if (r.dataset.h !== html) { r.innerHTML = html; r.dataset.h = html; r.classList.toggle('done', all); } return; }
