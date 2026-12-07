@@ -100,9 +100,13 @@ const DB = {
   doc: (p) => { const parts = String(p).split('/').filter(Boolean); const id = parts.pop(); return docRef(parts.join('/'), id); },
   collection: colRef
 };
+/* Admin der Web-Version (Firebase-Konto von Noah) */
+const ADMIN_UIDS = ['1czgqF2qssaD2o5ay9rThMXind13'];
+const isAdmin = () => !!UID && ADMIN_UIDS.includes(UID);
 const USER = {
   id: async () => UID ? 'u_' + UID : null,
-  canEdit: async () => false,
+  isOwner: async () => isAdmin(),
+  canEdit: async () => isAdmin(),
   profiles: async (ids) => {
     const out = {};
     await Promise.all((ids || []).map(async (id) => { try { const s = await get(ref(db, 'profiles/' + id)); if (s.exists()) out[id] = s.val(); } catch (e) {} }));
