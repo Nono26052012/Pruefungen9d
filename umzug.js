@@ -4,7 +4,7 @@
    Übernommen werden Fortschritt (Noten, Lernstand, Hausaufgaben, Einstellungen, Punkte), der Ranglisten-Eintrag und die Wiederholungs-Markierungen.
    Abo/Bezahlung und Meldungen werden bewusst nicht übernommen. */
 (function () {
-  var KEYS = ["klasse-done", "klasse-sched", "klasse-best", "klasse-boxes", "klasse-prefs", "theme-v1", "noten-v1", "tests-v1", "pt-stats", "klasse-pts", "lern-zeit-v1", "schach-gh", "hausi-v1", "tut-v1", "latd-v1", "latd-pos", "hw-zeit-v1"];
+  var KEYS = ["klasse-done", "klasse-sched", "klasse-best", "klasse-boxes", "klasse-prefs", "theme-v1", "noten-v1", "tests-v1", "pt-stats", "klasse-pts", "lern-zeit-v1", "schach-gh", "hausi-v1", "tut-v1", "latd-v1", "latd-pos", "hw-zeit-v1", "voc-kurve-v1"];
   var DOC = 'fortschritt-9d', PRE = 'P9D-UMZUG-1:', PRE2 = 'P9D-UMZUG-2:';
   var isWeb = function () { return !!(window.claude && window.claude.web); };
   var lsGet = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
