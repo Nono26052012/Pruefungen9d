@@ -588,7 +588,7 @@ var t=0,dirty=[];function run(){t=0;var r=dirty;dirty=[];if(r.indexOf(document.b
 function q(x){if(dirty.indexOf(x)<0)dirty.push(x);if(!t)t=setTimeout(function(){(window.requestIdleCallback||setTimeout)(run,{timeout:500});},250);}
 function start(){q(document.body);new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='attributes'){if(m.target===document.documentElement||m.target===document.body)q(document.body);else if(m.attributeName!=='style'||!m.target.dataset||m.target.dataset.ink!=='1')q(m.target);}else m.addedNodes.forEach(function(n){if(n.nodeType===1)q(n);else if(n.parentElement)q(n.parentElement);});});}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['class','data-theme','data-rank','data-grank','data-kfx','style','hidden','open']});
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){q(document.body)});}catch(x){}}
-if(document.body)start();else document.addEventListener('DOMContentLoaded',start);})();</script><script src="hwx.js"></script><script>
+if(document.body)start();else document.addEventListener('DOMContentLoaded',start);})();</script><script src="hwx.js?v=202612071019"></script><script>
 {
 const DATA = JSON.parse(document.getElementById('app-data').textContent);
 const MON = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
@@ -3552,15 +3552,15 @@ new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)if(ms[i].addedNode
 :is(body.aur-on,body[data-bg^="a-"],:root[data-rank] body) .mainnav{background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-radius:12px 12px 0 0}
 :is(body.aur-on,body[data-bg^="a-"],:root[data-rank] body) .mainnav button[aria-selected=true]{color:var(--blue)}
 </style>
-<script src="noten.js"></script>
-<script src="test.js"></script>
-<script src="wdh.js"></script>
-<script src="pse.js"></script>
-<script src="calc.js"></script>
-<script src="phase.js"></script>
-<script src="hwfoto.js"></script>
-<script src="ki.js"></script>
-<script src="aussprache.js"></script>
+<script src="noten.js?v=202612071019"></script>
+<script src="test.js?v=202612071019"></script>
+<script src="wdh.js?v=202612071019"></script>
+<script src="pse.js?v=202612071019"></script>
+<script src="calc.js?v=202612071019"></script>
+<script src="phase.js?v=202612071019"></script>
+<script src="hwfoto.js?v=202612071019"></script>
+<script src="ki.js?v=202612071019"></script>
+<script src="aussprache.js?v=202612071019"></script>
 </body>
 </html>
 
@@ -4639,12 +4639,12 @@ new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)if(ms[i].addedNode
 </script>
 
 
-<script src="schach.js"></script><script src="vertretung.js"></script><script src="umzug.js"></script>
-<script src="stoff.js"></script>
-<script src="lernkurve.js"></script>
-<script src="abo.js"></script>
-<script src="anleitung.js"></script>
-<script src="schreib.js"></script><script src="latd.js"></script><script src="zeit.js"></script>
+<script src="schach.js?v=202612071019"></script><script src="vertretung.js?v=202612071019"></script><script src="umzug.js?v=202612071019"></script>
+<script src="stoff.js?v=202612071019"></script>
+<script src="lernkurve.js?v=202612071019"></script>
+<script src="abo.js?v=202612071019"></script>
+<script src="anleitung.js?v=202612071019"></script>
+<script src="schreib.js?v=202612071019"></script><script src="latd.js?v=202612071019"></script><script src="zeit.js?v=202612071019"></script>
 <script>
 /* Sternenhimmel: bunte Sterne in der eigenen Hauptfarbe (und Nachbartönen), als zufällige Sternfelder erzeugt */
 (function () {
