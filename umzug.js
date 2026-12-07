@@ -43,10 +43,20 @@
     return PRE2 + 'P' + b32(raw);
   }
   async function unpack(text) {
-    var t = String(text || '').replace(/\s+/g, ''), up = t.toUpperCase(), i2 = up.indexOf(PRE2), i = t.indexOf(PRE), kind, bytes;
-    if (i2 >= 0) { t = t.slice(i2 + PRE2.length); kind = t.charAt(0).toLowerCase(); bytes = unb32(t.slice(1)); }
-    else if (i >= 0) { t = t.slice(i + PRE.length); kind = t.charAt(0); bytes = unb64(t.slice(1)); }
-    else throw new Error('Das ist kein Umzugs-Code. Er beginnt mit „' + PRE2 + '“.');
+    /* Anfang „P9D-UMZUG-…:“ egal ob groß/klein, mit Tippfehlern bei Zahl oder Doppelpunkt */
+    var t = String(text || '').replace(/\s+/g, ''), m = /p9d-?umzug-?\d*:*/i.exec(t);
+    if (!m) throw new Error('Das ist kein Umzugs-Code. Er beginnt mit „' + PRE2 + '“.');
+    var rest = t.slice(m.index + m[0].length), tries = [];
+    if (/^[zp][0-9a-z]+$/i.test(rest)) tries.push(['b32', rest]);
+    tries.push(['b64', rest]);
+    var last = null;
+    for (var q = 0; q < tries.length; q++) {
+      try { return await decode(tries[q][0], tries[q][1]); } catch (e) { last = e; }
+    }
+    throw (last && /Browser/.test(last.message || '') ? last : new Error('Der Code ist beschädigt. Kopiere ihn bitte nochmal ganz.'));
+  }
+  async function decode(how, rest) {
+    var kind = rest.charAt(0).toLowerCase(), bytes = how === 'b32' ? unb32(rest.slice(1)) : unb64(rest.slice(1));
     if (kind === 'z') { if (typeof DecompressionStream !== 'function') throw new Error('Dieser Browser kann den Code nicht lesen. Nimm einen aktuellen Browser.'); bytes = await pipe(bytes, new DecompressionStream('gzip')); }
     else if (kind !== 'p') throw new Error('Der Code ist beschädigt.');
     var o = JSON.parse(new TextDecoder().decode(bytes));
