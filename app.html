@@ -590,7 +590,7 @@ function start(){q(document.body);new MutationObserver(function(ms){ms.forEach(f
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){q(document.body)});}catch(x){}}
 if(document.body)start();else document.addEventListener('DOMContentLoaded',start);})();</script><script src="hwx.js?v=202612071019"></script><script>
 {
-const DATA = JSON.parse(document.getElementById('app-data').textContent);
+const DATA = JSON.parse(document.getElementById('app-data').textContent); /* unsichere Wörter (x) ausblenden – die Positionen bleiben, damit der Lernstand nicht verrutscht */ (DATA.practice || []).forEach(p => (p.sets || []).forEach(s => (s.cards || []).forEach((c, i) => { if (!c || c.x) delete s.cards[i]; })));
 const MON = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
 const WD = ['So','Mo','Di','Mi','Do','Fr','Sa'];
 const pad = n => String(n).padStart(2,'0');
@@ -1669,7 +1669,7 @@ let chapOpen = {}; try { chapOpen = JSON.parse(localStorage.getItem('chap-open')
 document.addEventListener('toggle', ev => { const d = ev.target; if (d && d.matches && d.matches('details.chap')) { chapOpen[d.dataset.chap] = d.open; try { localStorage.setItem('chap-open', JSON.stringify(chapOpen)); } catch (e) {} } }, true);
 const cardSets = sub => (sub.sets || []).filter(x => x.cards && x.cards.length);
 const PH_GAP = [0, 0, 1, 3, 9, 29, 90];
-const boxStat = x => { const b = boxes[x.id] || {}, n = (x.cards || []).length; let due = 0, s3 = 0, s2 = 0, op = 0;
+const boxStat = x => { const b = boxes[x.id] || {}, n = (x.cards || []).filter(() => true).length; let due = 0, s3 = 0, s2 = 0, op = 0;
   (x.cards || []).forEach((c, i) => { const st = b[i]; if (!st) op++; else if (days(st.next) <= 0) due++; if (st && st.box >= 5) s3++; else if (st && st.box >= 3) s2++; });
   return { n, due, s3, s2, op }; };
 const subStat = sub => cardSets(sub).reduce((a, x) => { const s = boxStat(x); a.n += s.n; a.due += s.due; a.s3 += s.s3; a.s2 += s.s2; a.op += s.op; return a; }, { n: 0, due: 0, s3: 0, s2: 0, op: 0 });
