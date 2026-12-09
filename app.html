@@ -2171,7 +2171,7 @@ const meldWhen = ts => { try { return new Date(ts).toLocaleString('de-DE', { day
 /* Eingang nur für Noah und Paul (Pauls zweites Konto: Pneu). Lesen dürfen laut Datenbank-Regeln nur Bearbeiter der App. */
 const MELD_READERS = ['u_VAP61JjCXv2DCjyMynadwQ', 'u_33a4yEoJtCg97Ey1Oyxh1w', 'u_doRkgAtyhuVgyMFyyLEESQ'];
 /* Web-Version (Firebase): eigene Konto-IDs; Noah und Paul sehen ihre Web-ID im Melden-Fenster und tragen sie hier ein */
-const MELD_READERS_WEB = [];
+const MELD_READERS_WEB = ['u_1czgqF2qssaD2o5ay9rThMXind13'];
 const meldWeb = () => !!(window.claude && window.claude.web);
 async function meldReader() { try { const u = await meldNs('user'); if (!u) return null; const id = await u.id(); window.MELD_MYID = id; let ok = MELD_READERS.indexOf(id) >= 0 || MELD_READERS_WEB.indexOf(id) >= 0; if (!ok) return null; let ed = meldWeb(); if (!ed) try { ed = !!(await u.canEdit()); } catch (e) {} return { id, ed }; } catch (e) { return null; } }
 async function meldInbox(box, who) {
