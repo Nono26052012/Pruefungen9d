@@ -3783,10 +3783,17 @@ new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)if(ms[i].addedNode
   function lobbyPresence(extra) { if (!room) return; var base = { gm: { n: myName(), at: curGameKind() || '', u: window.MY_UID || '' } }; room.presence(Object.assign(base, extra || {})).catch(function () {}); }
   function curGameKind() { return cur ? cur.kind : (window.SCHACH && SCHACH.snap && SCHACH.snap() ? 'ch' : ''); }
   function others() { return lobby.filter(function (p) { return !p.sameTab && p.kind === 'viewer' && p.presence && p.presence.gm; }); }
+  /* Für die Anzeige: jede Person nur einmal (mehrere Tabs/Geräte zusammengefasst), die eigenen anderen Tabs nicht */
+  function onlineUniq() {
+    var me = window.MY_UID || '', by = {}, out = [];
+    var sc = function (p) { var s = 0; if (inviteOut && inviteOut.to === p.peer) s += 4; if (p.presence.inv && p.presence.inv.to === myPeer) s += 2; if (p.presence.gm.at) s += 1; return s; };
+    others().forEach(function (p) { var u = p.presence.gm.u; if (me && u === me) return; var k = typeof u === 'string' && u ? 'u:' + u : 'p:' + p.peer, c = by[k]; if (!c) { by[k] = p; out.push(p); } else if (sc(p) > sc(c)) { out[out.indexOf(c)] = p; by[k] = p; } });
+    return out;
+  }
   /* Anzeigenamen korrigieren wie in der Rangliste (Pneu ist Pauls zweites Konto, Disela = Gisela) */
   var NAME_FIX = { 'Pneu': 'Paul', 'Disela': 'Gisela', 'real Sebbo': 'Sebbo' };
   function peerName(p) { var n = p && p.presence && p.presence.gm && p.presence.gm.n; if (typeof n === 'string' && NAME_FIX[n]) n = NAME_FIX[n]; return typeof n === 'string' && n ? n.slice(0, 20) : 'Jemand'; }
-  function updateBadge() { var n = others().length; pres.textContent = n; pres.hidden = !n || !connected; }
+  function updateBadge() { var n = onlineUniq().length; pres.textContent = n; pres.hidden = !n || !connected; }
   function onLobby(ch) {
     lobby = ch.peers.slice(); var me = lobby.find(function (p) { return p.sameTab; }); if (me) myPeer = me.peer;
     invitesIn = others().filter(function (p) { var iv = p.presence.inv; return iv && iv.to === myPeer && GN[iv.g] && typeof iv.r === 'string'; });
@@ -4124,7 +4131,7 @@ new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)if(ms[i].addedNode
   function optBtns(key, vals, labels) { return '<div class="opts2">' + vals.map(function (v, i) { return '<button type="button" data-gopt="' + key + '" data-v="' + v + '" aria-pressed="' + (sel[key] === v) + '">' + labels[i] + '</button>'; }).join('') + '</div>'; }
   function onlineHtml() {
     if (!room) return '<div class="online"><b>Mit Freunden spielen</b><p class="meta" style="margin:4px 0 0">Geht nur in der Claude-App, wenn du angemeldet bist. Allein und gegen die KI kannst du überall spielen.</p></div>';
-    var os = others(), h = '';
+    var os = onlineUniq(), h = '';
     invitesIn.forEach(function (p) { var iv = p.presence.inv, o = iv.o || {}; h += '<div class="invite"><b>' + esc(peerName(p)) + ' lädt dich zu ' + GN[iv.g] + (iv.g === 'wd' ? (o.lang === 'en' ? ' (Englisch)' : ' (Deutsch)') : iv.g === 'sd' ? ' (' + esc(o.diff || 'leicht') + ')' : '') + ' ein</b><button class="sm" data-acc="' + esc(p.peer) + '">Annehmen</button><button class="sm" data-dec="' + esc(p.peer) + '">Ablehnen</button></div>'; });
     h += '<div class="online"><b>Gerade in der App' + (os.length ? ' (' + os.length + ')' : '') + '</b>';
     if (!connected) h += '<p class="meta" style="margin:4px 0 0">Verbinde …</p>';
