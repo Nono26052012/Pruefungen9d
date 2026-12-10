@@ -2264,11 +2264,13 @@ applyTheme();
 /* Neuer Tag: App neu laden, damit Countdown und "Heute lernen" stimmen */
 (function(){var d0=new Date().toDateString();
 function busyNow(){var m=document.getElementById('modal');return !!((m&&!m.hidden&&m.childElementCount)||document.querySelector('#pt:not([hidden]),#chess:not([hidden]),#ki:not([hidden]),#exPop:not([hidden]),#lsPop:not([hidden])'));}
-/* nicht mitten in einer Aufgabe neu laden – erst, wenn nichts mehr offen ist */
-function chk(){if(new Date().toDateString()!==d0&&!busyNow())location.reload();}
-document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});
-window.addEventListener('focus',chk);window.addEventListener('pageshow',chk);
-setInterval(chk,60000);})();
+/* Die App lädt nie mitten in einer Aufgabe neu. Neuer Tag: erst neu laden, wenn man eine Aufgabe erledigt (geschlossen) hat.
+   Andere Neuladen-Wünsche (z. B. Daten vom anderen Gerät) über APP_RELOAD: sofort, wenn nichts offen ist, sonst nach der Aufgabe. */
+function typing(){var a=document.activeElement;return !!(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.isContentEditable)&&a.value!=='');}
+var want=false,was=false;
+function go(){try{location.reload();}catch(e){}}
+window.APP_RELOAD=function(){want=true;if(!busyNow()&&!typing())go();};
+setInterval(function(){var b=busyNow();if(was&&!b){if(want||new Date().toDateString()!==d0)go();}else if(want&&!b&&!typing())go();was=b;},1000);})();
 </script>
 <script>
 /* Fortschritt sichern: Häkchen, Quiz-Ergebnisse, Karteikarten und Einstellungen werden
@@ -2327,7 +2329,7 @@ function fillMissing(rv,lv){var a=obj(rv),b=obj(lv);if(!a||!b)return lv;var ch=f
       });
       if(JSON.stringify(neu)!==JSON.stringify(cur)){
         for(var k in neu)ok=put(k,neu[k])&&ok;
-        if(ok&&put('sync-ts',String(lts?r.ts:Date.now()))){location.reload();return;}
+        if(ok&&put('sync-ts',String(lts?r.ts:Date.now()))){(window.APP_RELOAD||function(){location.reload();})();return;}
       } else put('sync-ts',String(r.ts));
     }
     var last=r&&r.vals?JSON.stringify(r.vals):'',busy=false,restored=false;
@@ -2353,7 +2355,7 @@ function fillMissing(rv,lv){var a=obj(rv),b=obj(lv);if(!a||!b)return lv;var ch=f
         if(g2&&g2.vals&&!restored){restored=true;var miss=false,okAll=true;KEYS.forEach(function(k){if(get(k)==null&&g2.vals[k]!=null){miss=true;okAll=put(k,g2.vals[k])&&okAll;}});
           /* höchstens einmal pro Sitzung neu laden und nur, wenn das Speichern auf dem Gerät klappt (sonst Endlos-Neuladen) */
           var once=false;try{once=sessionStorage.getItem('sync-rl')==='1';sessionStorage.setItem('sync-rl','1');}catch(e4){once=true;}
-          if(miss&&okAll&&!once&&!document.querySelector('#modal:not([hidden]),#pt:not([hidden]),#chess:not([hidden])')){busy=false;location.reload();return;}s=JSON.stringify(snap());}
+          if(miss&&okAll&&!once&&!document.querySelector('#modal:not([hidden]),#pt:not([hidden]),#chess:not([hidden])')){busy=false;(window.APP_RELOAD||function(){location.reload();})();return;}s=JSON.stringify(snap());}
         }catch(e2){}
       /* ohne aktuellen Stand aus dem Konto nie hochladen – und was hier fehlt, bleibt im Konto erhalten (nie löschen) */
       if(!gotR){busy=false;return;}
