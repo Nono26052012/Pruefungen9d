@@ -45,7 +45,7 @@
   function paint() {
     var old = document.getElementById('wdh'); if (old) old.remove();
     markExams();
-    if (!sample) return;
+    if (!sample && !window.MiniKI) return;   /* Web-Version: ohne Claude baut die Mini-KI den Test */
     var ls = myLessons();
     document.querySelectorAll('#lastList details.lsn > summary').forEach(function (sm) {
       if (sm.querySelector('.wd-go')) return;
@@ -93,9 +93,11 @@
   function cacheSet(k, v) { try { var c = JSON.parse(localStorage.getItem(CK) || '{}') || {}; var ks = Object.keys(c); if (ks.length > 12) delete c[ks[0]]; c[k] = v; localStorage.setItem(CK, JSON.stringify(c)); } catch (e) {} }
 
   async function go(ls) {
-    if (!ls || !ls.length || !sample || !window.PT) return;
+    if (!ls || !ls.length || !(sample || window.MiniKI) || !window.PT) return;
     var key = ls.map(function (l) { return l.subject + '@' + l.date; }).join('|');
-    var qs = cacheGet(key);
+    var qs = sample ? cacheGet(key) : null, mini = !sample;
+    /* Web-Version ohne Claude: die Mini-KI baut die Fragen direkt aus dem Heftstoff (jedes Mal neu gemischt) */
+    if (mini) qs = window.MiniKI.quiz(ls, Math.min(12, ls.reduce(function (a, l) { return a + (window.PT && window.PT.sizes ? window.PT.sizes(l.subject).wdh : 5); }, 0)));
     if (!qs) {
       busyKey = key; setBusy(true);
       var mat = ls.map(function (l) { return '### ' + l.subject + ' – ' + l.title + ' (' + l.date + ')\n' + l.points.map(function (p) { return '- ' + p; }).join('\n'); }).join('\n\n');
@@ -123,11 +125,11 @@
       var pre = q.subject ? q.subject + ': ' : '';
       if (q.type === 'mc' && q.o && q.o.length >= 2 && q.a >= 0 && q.a < q.o.length) items.push({ k: 'mc', id: 'w' + i, q: pre + q.q, o: q.o, a: q.a, why: q.why });
       else if (q.type === 'tf' && q.s) items.push({ k: 'tf', id: 'w' + i, q: '', ans: pre + q.s, a: !!q.a, right: '', why: q.why });
-      else if (q.type === 'gap' && q.ans) items.push({ k: 'gap', id: 'w' + i, pre: pre + (q.pre || ''), post: q.post || '', ans: q.ans, alt: [], why: q.why });
+      else if (q.type === 'gap' && q.ans) items.push({ k: 'gap', id: 'w' + i, pre: pre + (q.pre || ''), post: q.post || '', ans: q.ans, alt: Array.isArray(q.alt) ? q.alt.filter(function (x) { return typeof x === 'string'; }) : [], why: q.why });
     });
-    if (!items.length) { alertMsg('Keine Fragen bekommen – versuch es nochmal.'); cacheSet(key, null); return; }
+    if (!items.length) { alertMsg(mini ? 'Aus dem Heftstoff dieser Stunde konnte die Mini-KI keine Fragen bauen (zu wenig Text oder nur Formeln). Schau dir die Zusammenfassung an oder übe unter „Üben“.' : 'Keine Fragen bekommen – versuch es nochmal.'); if (!mini) cacheSet(key, null); return; }
     var title = 'Wiederholen: ' + ls.map(function (l) { return l.subject; }).join(', ');
-    window.PT.run(title, items, importantHtml(ls) + '<div class="pt-row"><button class="pt-btn sec" data-a="wdnew">Neue Fragen erstellen</button></div>');
+    window.PT.run(title, items, (mini ? '<p class="pt-tip">🤖 Diese Fragen hat die Mini-KI der Web-Version aus eurem Heftstoff gebaut – ohne Internet-KI. Manchmal ist eine Frage etwas holprig; im Zweifel gilt, was im Heft steht.</p>' : '') + importantHtml(ls) + '<div class="pt-row"><button class="pt-btn sec" data-a="wdnew">Neue Fragen erstellen</button></div>');
     lastKey = key; lastLs = ls;
   }
   var lastKey = null, lastLs = null;

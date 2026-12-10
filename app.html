@@ -2741,7 +2741,7 @@ new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)if(ms[i].addedNode
       var lw = a.lastWeek > b.lastWeek ? a.lastWeek : b.lastWeek; m.lastWeek = lw; m.lastPts = (a.lastWeek === lw ? a.lastPts : 0) + (b.lastWeek === lw ? b.lastPts : 0);
       m.ytot = (a.ytot | 0) + (b.ytot | 0); m.total = (a.total | 0) + (b.total | 0);
       m.g = a.g && b.g ? { a: Math.round((a.g.a * a.g.n + b.g.a * b.g.n) / (a.g.n + b.g.n) * 100) / 100, n: Math.max(a.g.n, b.g.n) } : (a.g || b.g);
-      m.kl = keep.kl || a.kl || b.kl; m.kg = m.g ? null : (keep.kg != null ? keep.kg : a.kg != null ? a.kg : b.kg);
+      m.md = cleanMd((a.md || []).concat(b.md || []).sort(function (x, y) { return x[0] < y[0] ? -1 : 1; })); m.kl = keep.kl || a.kl || b.kl; m.kg = m.g ? null : (keep.kg != null ? keep.kg : a.kg != null ? a.kg : b.kg);
       m._raw = { sy: keep.sy, ytot: keep.ytot, total: keep.total, pts: keep.pts, week: keep.week, lastWeek: keep.lastWeek, lastPts: keep.lastPts };
       Object.assign(keep, m); rs = rs.filter(function (r) { return r !== drop; });
     });
@@ -2821,7 +2821,7 @@ new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)if(ms[i].addedNode
     if (!me) h += '<div class="lbbox"><p><b>' + (P.name ? esc(P.name) : 'Deine Punkte') + ': ' + (P.ytot | 0) + ' Punkte</b></p><p class="meta">' + (me ? 'Platz ' + me.place + ' von ' + list.length + ' im ganzen Schuljahr' : 'Alle Punkte seit September zählen hier zusammen.') + '</p></div>';
     if (!ready && !dbMissing) h += '<p class="empty">Rangliste lädt …</p>';
     else if (!list.length) h += '<p class="empty">Noch niemand hat in diesem Schuljahr Punkte.</p>';
-    else h += '<ol class="lb">' + list.map(function (r) { return '<li class="' + (r.place <= 3 ? 'p' + r.place : '') + (r.id === myId ? ' you' : '') + '">' + av(r, r.place, moodOf(r.place, mx, list.length)) + '<span class="nm">' + esc(r.name) + (r.id === myId ? ' (du)' : '') + chatBtn(r) + hideBtn(r) + '</span><span class="pt">' + r.pts + '</span></li>'; }).join('') + '</ol>';
+    else h += '<ol class="lb">' + list.map(function (r) { return '<li class="' + (r.place <= 3 ? 'p' + r.place : '') + (r.id === myId ? ' you' : '') + '">' + av(r, r.place, moodOf(r.place, mx, list.length)) + '<span class="nm">' + esc(r.name) + (r.id === myId ? ' (du)' : '') + chatBtn(r) + hideBtn(r) + mdHtml(r) + '</span><span class="pt">' + r.pts + '</span></li>'; }).join('') + '</ol>';
     h += '<p class="meta" style="margin-top:10px">Hier zählen alle Punkte vom ganzen Schuljahr zusammen, sie werden nicht jeden Montag zurückgesetzt. Ab September beginnt eine neue Jahreswertung. Die Platz-Farben und das Polarlicht richten sich weiter nach der Wochen-Rangliste.</p>';
     return h;
   }
@@ -2856,6 +2856,8 @@ new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)if(ms[i].addedNode
   /* Hausaufgaben für die ganze Klasse: eigene Einträge der letzten 2 Wochen in die eigene Ranglisten-Zeile, alle anderen lesen sie dort */
   function myHw() { try { var v = JSON.parse(localStorage.getItem('hausi-v1') || 'null'); if (!v || !Array.isArray(v.l)) return []; var lim = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10); return v.l.filter(function (h) { return h && !h.from && h.d >= lim; }).slice(-20).map(function (h) { return { id: String(h.id).slice(0, 20), s: String(h.s).slice(0, 12), t: String(h.t).slice(0, 140), d: String(h.d).slice(0, 10), due: String(h.due).slice(0, 10) }; }); } catch (e) { return []; } }
   var HWD = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
+  /* Medaillen: [Woche, Platz] für jede beendete Woche auf Platz 1, 2 oder 3 */
+  function cleanMd(a) { if (!Array.isArray(a)) return []; var seen = {}; return a.filter(function (m) { return Array.isArray(m) && typeof m[0] === 'string' && /^\d{4}-W\d{2}$/.test(m[0]) && (m[1] === 1 || m[1] === 2 || m[1] === 3) && !seen[m[0]] && (seen[m[0]] = 1); }).slice(-200).map(function (m) { return [m[0], m[1]]; }); }
   function cleanHw(a) { if (!Array.isArray(a)) return []; return a.slice(0, 20).filter(function (h) { return h && typeof h.id === 'string' && typeof h.t === 'string' && HWD.test(h.d || '') && HWD.test(h.due || ''); }).map(function (h) { return { id: h.id.slice(0, 20), s: String(h.s || '').slice(0, 12), t: h.t.slice(0, 140), d: h.d, due: h.due }; }); }
   /* Hausaufgaben nur aus der eigenen Klasse übernehmen */
   window.addEventListener('kl-change', function () { try { pubHw(); lpRender(); } catch (e) {} });
@@ -2959,7 +2961,7 @@ new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)if(ms[i].addedNode
     P.lpOn = e.target.checked; if (P.lpOn) { try { localStorage.setItem('lp-seen', String(Date.now())); } catch (er) {} } save(); push(); lpRender();
     toast(P.lpOn ? 'Du teilst jetzt deinen Lern-Status mit deinen Lernpartnern.' : 'Dein Lern-Status wird nicht mehr geteilt.');
   });
-  function body0() { return { name: P.name, week: P.week, pts: P.pts || 0, lastWeek: P.lastWeek || '', lastPts: P.lastPts || 0, av: cleanAv(P.av), g: gBody(), sy: P.sy, ytot: P.ytot || 0, yf: P.yfix | 0, total: P.total || 0, lv: Math.min(5, P.lv | 0), ts: Date.now() }; }
+  function body0() { return { name: P.name, week: P.week, pts: P.pts || 0, lastWeek: P.lastWeek || '', lastPts: P.lastPts || 0, av: cleanAv(P.av), g: gBody(), sy: P.sy, ytot: P.ytot || 0, yf: P.yfix | 0, total: P.total || 0, lv: Math.min(5, P.lv | 0), md: cleanMd(P.md), ts: Date.now() }; }
   function push() {
     if (!ref || !P.name || ro) return Promise.resolve();
     return ref.set(body()).catch(function (e) { if (e && /not_granted|permission|denied|forbidden/i.test((e.code || '') + ' ' + (e.message || ''))) { ro = true; render(); } });
@@ -2977,6 +2979,36 @@ new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)if(ms[i].addedNode
     return rows.map(function (r) { return { id: r.id, name: r.name, av: r.id === myId ? P.av || r.av : r.av, pts: r.week === pw ? r.pts | 0 : r.lastWeek === pw ? r.lastPts | 0 : 0 }; })
       .filter(function (r) { return r.pts > 0 && r.name; }).sort(function (a, b) { return b.pts - a.pts; }).slice(0, 3);
   }
+  /* ---------- Medaillen: wer eine Woche auf Platz 1, 2 oder 3 beendet, bekommt Gold, Silber oder Bronze – für immer neben dem Namen ---------- */
+  function myMd() { return cleanMd(P.md); }
+  function mdOf(r) { if (r.id === myId || (r.ids && r.ids.indexOf(myId) >= 0)) return myMd(); if (r.md) return r.md; var x = rows.find(function (y) { return y.id === r.id; }); return (x && x.md) || []; }
+  function mdHtml(r) {
+    var c = [0, 0, 0, 0]; mdOf(r).forEach(function (m) { c[m[1]]++; });
+    if (!c[1] && !c[2] && !c[3]) return '';
+    var t = [c[1] ? c[1] + '× Gold' : '', c[2] ? c[2] + '× Silber' : '', c[3] ? c[3] + '× Bronze' : ''].filter(Boolean).join(', ');
+    return '<span class="mdl" title="Medaillen: ' + t + '" aria-label="Medaillen: ' + t + '">' + [['🥇', c[1]], ['🥈', c[2]], ['🥉', c[3]]].filter(function (x) { return x[1]; }).map(function (x) { return '<span>' + x[0] + (x[1] > 1 ? '<small>×' + x[1] + '</small>' : '') + '</span>'; }).join('') + '</span>';
+  }
+  function checkMedal() {
+    if (!ready || !myId || !P.name || !rows.length) return;
+    var pw = prevWk(); if (P.mdChk === pw) return;
+    var md = myMd(), had = md.length;
+    /* frühere Siege (Platz 1), die nur auf diesem Gerät gespeichert sind, als Gold übernehmen */
+    (P.wins || []).forEach(function (w) { if (/^\d{4}-W\d{2}$/.test(w) && !md.some(function (m) { return m[0] === w; })) md.push([w, 1]); });
+    var mine = P.lastWeek === pw ? P.lastPts | 0 : 0, list = [];
+    rows.forEach(function (r) {
+      var v = r.week === pw ? r.pts | 0 : r.lastWeek === pw ? r.lastPts | 0 : 0;
+      if (r.id === myId || (r.ids && r.ids.indexOf(myId) >= 0)) mine = Math.max(mine, v); else if (r.name && v > 0) list.push(v);
+    });
+    P.mdChk = pw;
+    if (mine > 0 && !md.some(function (m) { return m[0] === pw; })) {
+      var place = 1 + list.filter(function (v) { return v > mine; }).length;
+      if (place <= 3) { md.push([pw, place]); toast((['', '🥇 Gold', '🥈 Silber', '🥉 Bronze'])[place] + ' für Platz ' + place + ' letzte Woche! Die Medaille steht jetzt für immer neben deinem Namen.'); }
+    }
+    md.sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
+    P.md = cleanMd(md); save();
+    if (P.md.length !== had) { push(); render(); }
+  }
+  setInterval(checkMedal, 5000);
   function myPlace() { var me = thisWeek().find(function (r) { return r.id === myId; }); return me ? me.place : 0; }
   function paintTheme() {
     var gp = P.name && gfxOn() ? myGPlace() : 0, root = document.documentElement;
@@ -3055,7 +3087,7 @@ new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)if(ms[i].addedNode
     '.lb li.p2 .pl{box-shadow:0 0 0 3px #9aa6b4}.lb li.p2 .pl .pb{background:#8f9aa8;border-color:#6b7584;color:#fff}' +
     '.lb li.p3 .pl{box-shadow:0 0 0 3px #b8653a}.lb li.p3 .pl .pb{background:#b8653a;border-color:#8a4a26;color:#fff}' +
     '' +
-    '.lb .nm{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lb .pt{font-weight:700;font-variant-numeric:tabular-nums}' +
+    '.lb .nm{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lb .mdl{display:block;font-size:14px;line-height:1.2;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lb .mdl>span{margin-right:6px}.lb .mdl small{font-size:12px;font-weight:600;color:var(--soft);margin-left:1px}.lb .pt{font-weight:700;font-variant-numeric:tabular-nums}' +
     '.lb li.you{outline:2.5px solid var(--blue);outline-offset:1px}' +
     '.lb li.p1{background:linear-gradient(135deg,#fff4c7,#f3c94b);border-color:#d4a017;color:#3b2a00;min-height:68px}.lb li.p1 .pl{background:#d4a017;border-color:#a87400;color:#fff;font-size:18px}' +
     '.lb li.p2{background:linear-gradient(135deg,#f6f8fb,#cdd5df);border-color:#9aa6b4;color:#1f2630;min-height:62px}.lb li.p2 .pl{background:#8f9aa8;border-color:#6b7584;color:#fff}' +
@@ -3344,11 +3376,11 @@ new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)if(ms[i].addedNode
     h += '<h2>Diese Woche</h2>';
     if (!ready && !dbMissing) h += '<p class="empty">Rangliste lädt …</p>';
     else if (!list.length) h += '<p class="empty">Diese Woche hat noch niemand Punkte. Sei die oder der Erste!</p>';
-    else { var mxP = list.reduce(function (m, r) { return Math.max(m, r.place); }, 0); h += '<ol class="lb">' + list.map(function (r) { return '<li class="' + (r.place <= 3 ? 'p' + r.place : '') + (r.id === myId ? ' you' : '') + '">' + av(r, r.place, moodOf(r.place, mxP, list.length)) + '<span class="nm">' + esc(r.name) + (r.id === myId ? ' (du)' : '') + chatBtn(r) + hideBtn(r) + '</span><span class="pt">' + r.pts + '</span></li>'; }).join('') + '</ol>'; }
-    if (lw.length) h += '<h2>Letzte Woche</h2><ol class="lb">' + lw.map(function (r, i) { return '<li class="p' + (i + 1) + (r.id === myId ? ' you' : '') + '">' + av(r, i + 1, i === 0 ? 'happy' : '') + '<span class="nm">' + esc(r.name) + '</span><span class="pt">' + r.pts + '</span></li>'; }).join('') + '</ol>';
+    else { var mxP = list.reduce(function (m, r) { return Math.max(m, r.place); }, 0); h += '<ol class="lb">' + list.map(function (r) { return '<li class="' + (r.place <= 3 ? 'p' + r.place : '') + (r.id === myId ? ' you' : '') + '">' + av(r, r.place, moodOf(r.place, mxP, list.length)) + '<span class="nm">' + esc(r.name) + (r.id === myId ? ' (du)' : '') + chatBtn(r) + hideBtn(r) + mdHtml(r) + '</span><span class="pt">' + r.pts + '</span></li>'; }).join('') + '</ol>'; }
+    if (lw.length) h += '<h2>Letzte Woche</h2><ol class="lb">' + lw.map(function (r, i) { return '<li class="p' + (i + 1) + (r.id === myId ? ' you' : '') + '">' + av(r, i + 1, i === 0 ? 'happy' : '') + '<span class="nm">' + esc(r.name) + mdHtml(r) + '</span><span class="pt">' + r.pts + '</span></li>'; }).join('') + '</ol>';
     h += '<details class="rfold"><summary><h2>So gibt es Punkte</h2></summary><div class="lbbox"><table>' + RULES.map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>'; }).join('') + '</table>' +
       '<p class="meta" style="margin-top:8px">Du bekommst so viel Prozent der Punkte, wie du richtig hattest (7 von 10 im Quiz = 14 Punkte). Jede Aufgabe bringt nur einmal Punkte. Platz 1, 2 und 3 bekommen in ihrer App Gold, Silber oder Bronze als Hintergrund und Hauptfarbe, solange sie auf dem Platz sind. Dazu gibt es das animierte Polarlicht in der Platzfarbe. Alle anderen bekommen das Polarlicht nur, wenn sie es über die Lern-Serie in den Einstellungen freigeschaltet haben.</p>' +
-      '<p class="meta" style="margin-top:8px"><b>Sieger-Profilbild:</b> Wer 2 Wochen hintereinander am Ende der Woche Platz 1 ist, bekommt ein animiertes Profilbild. Mit jedem weiteren Sieg in Folge wird es spektakulärer: Goldglanz → Feuerring → Regenbogen-Funkeln → Galaxie → Legende. Alle sehen es in der Rangliste. Gewertet wird, wenn du die App in der Woche danach öffnest.' + (P.name ? ' Bei dir gerade: ' + ((P.lv | 0) ? 'Stufe ' + (P.lv | 0) + ' (' + LVN[Math.min(5, P.lv | 0)] + ')' : 'noch keins') + ', Siege in Folge: ' + winStreak() + '.' : '') + '</p></div></details>';
+      '<p class="meta" style="margin-top:8px"><b>Medaillen:</b> Wer eine Woche auf Platz 1, 2 oder 3 beendet, bekommt 🥇 Gold, 🥈 Silber oder 🥉 Bronze. Alle Medaillen, die du je bekommen hast, stehen für immer neben deinem Namen in der Rangliste. Gewertet wird, wenn du die App in der Woche danach öffnest.</p>' + '<p class="meta" style="margin-top:8px"><b>Sieger-Profilbild:</b> Wer 2 Wochen hintereinander am Ende der Woche Platz 1 ist, bekommt ein animiertes Profilbild. Mit jedem weiteren Sieg in Folge wird es spektakulärer: Goldglanz → Feuerring → Regenbogen-Funkeln → Galaxie → Legende. Alle sehen es in der Rangliste. Gewertet wird, wenn du die App in der Woche danach öffnest.' + (P.name ? ' Bei dir gerade: ' + ((P.lv | 0) ? 'Stufe ' + (P.lv | 0) + ' (' + LVN[Math.min(5, P.lv | 0)] + ')' : 'noch keins') + ', Siege in Folge: ' + winStreak() + '.' : '') + '</p></div></details>';
     /* Name und Profilbild ändern: jetzt in den Einstellungen unter „Profil“ */
     el.innerHTML = h;
     fillAvatars(el);
@@ -3426,7 +3458,7 @@ new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)if(ms[i].addedNode
       var t = setTimeout(function () { if (!ready) { ready = true; render(); } }, 10000);
       db.collection('lb').onSnapshot(function (snap) {
         clearTimeout(t);
-        rows = snap.docs.map(function (x) { var v = x.data() || {}; return { id: x.id, name: v.name, week: v.week, pts: v.pts | 0, lastWeek: v.lastWeek, lastPts: v.lastPts | 0, total: v.total | 0, av: cleanAv(v.av), g: cleanG(v.g), sy: v.sy, ytot: v.ytot | 0, lv: Math.min(5, Math.max(0, v.lv | 0)), lp: cleanLp(v.lp), yf: v.yf | 0, hw: cleanHw(v.hw), kl: cleanKl(v.kl), kg: cleanKg(v.kg) }; });
+        rows = snap.docs.map(function (x) { var v = x.data() || {}; return { id: x.id, name: v.name, week: v.week, pts: v.pts | 0, lastWeek: v.lastWeek, lastPts: v.lastPts | 0, total: v.total | 0, av: cleanAv(v.av), g: cleanG(v.g), sy: v.sy, ytot: v.ytot | 0, lv: Math.min(5, Math.max(0, v.lv | 0)), lp: cleanLp(v.lp), yf: v.yf | 0, hw: cleanHw(v.hw), kl: cleanKl(v.kl), kg: cleanKg(v.kg), md: cleanMd(v.md) }; });
         rows = lbHideF(mergeRows(rows)); lpSeen(); lpRender(); pubHw();
         var first = !ready; ready = true; render(); if (first) { maybeAskName(); push(); }
       }, function () { clearTimeout(t); ready = true; try { pubHw(); } catch (e) {} render(); });
@@ -3587,7 +3619,7 @@ new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)if(ms[i].addedNode
 </style>
 <script src="noten.js?v=202612071019"></script>
 <script src="test.js?v=202612071019"></script>
-<script src="wdh.js?v=202612071019"></script>
+<script src="mini-ki.js?v=202612101800"></script><script src="wdh.js?v=202612101800"></script>
 <script src="pse.js?v=202612071019"></script>
 <script src="calc.js?v=202612071019"></script>
 <script src="phase.js?v=202612071019"></script>
