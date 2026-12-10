@@ -10,6 +10,7 @@
   /* häufige Wörter, die nie gefragt werden */
   var STOP = ('aber alle allem allen aller alles also andere anderen anderer anderes auch auf aus außer bei beim bereits besonders bestimmte bestimmten bis bzw dabei dadurch dafür daher damit dann darauf daraus darin darum das dass dem den denen der deren des deshalb desto dessen die dies diese diesem diesen dieser dieses doch dort durch eben eher eigene eigenen ein eine einem einen einer eines einige einmal einzelnen empfiehlt entweder etwa etwas falls ganz gegen gibt gleich gleichen große großen größer gut hier hinter immer indem innerhalb jede jedem jeden jeder jedes jedoch jene jetzt kann kein keine keinen können könnte lassen lässt meist meistens mehr mehrere mit muss müssen nach neben nicht noch nunmehr nur oben oder ohne schon sehr seine seinem seinen seiner sich sie sind so solche sollen soll sondern sowie statt über um und unter viel viele vom von vor während wann warum was weil weitere welche welchem welchen welcher wenn werden wird wie wieder wir wo wobei zum zur zwar zwei zwischen beispiel beispiele aufgabe aufgaben übung seite heft hausaufgabe rückblick wiederholung merke hinweis also alternativ insgesamt zusammenfassung allgemeine allgemeinen form formen dabei damals heute leben menschen mensch werte wert teil teile zeit jahr jahre weise frage fragen text texte satz sätze punkt punkte thema themen bild bilder ende anfang mitte gruppe gruppen').split(' ');
   var STOPS = {}; STOP.forEach(function (w) { STOPS[w] = 1; });
+  var FROM = {};   /* Teilaussage → Quelle (Heft oder Lerneinheit) */
 
   function rnd(n) { return Math.floor(Math.random() * n); }
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
@@ -19,16 +20,24 @@
   function wordy(s) { var l = (s.match(/[A-Za-zÄÖÜäöüß]/g) || []).length; return s.length && l / s.length > 0.62; }
   function esc(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 
+  /* Nur Prüfungsstoff abfragen: Arbeitsaufträge, Seitenzahlen, Arbeitsblätter, Organisatorisches weglassen */
+  var ORGA = /(^|[^A-Za-zÄÖÜäöüß])(Aufgaben?|Teilaufgabe|AB|Arbeitsblatt|Arbeitsblättern|Arbeitsauftrag|Seite|Hausaufgaben?|HA|Hefteintrag|Heftaufschrieb|Station(en)?|Stationenarbeit|Übung(en)?|Mindmap|Tafelbild|Tafelanschrieb|Folie|Buch|Lehrbuch|Referat|Präsentation|Plakat|Gruppenarbeit|Partnerarbeit|Gruppe [A-Z]|Besprechung|Verbesserung|Berichtigung|Schulaufgabe|Stegreifaufgabe|Kurzarbeit|Brainstorming|Neues Thema|Neue Seite|Überschrift|Kapitel|Im Heft|im Heft|Lektion|Abschnitt|Stunde|Lehrer(in)?|Frau [A-Z]|Herr [A-Z])(?=$|[^A-Za-zÄÖÜäöüß])|\b(S\.|Nr\.|Abb\.|Bsp\.)\s?\d|\b(L|AB|WS)\s?\d+|\b\d+\s?[a-e]\)|^[a-h]\)|\b(angeben|ergänzen|abschreiben|lösen|bearbeiten|ordnen|notieren|übersetzen|beschriften|zeichnen|markieren|einkreisen|unterstreichen|durchlesen|lesen|vorlesen|vergleichen|erklären|beschreiben|zusammenfassen|füllen|ausfüllen|verbessern|überlegen|besprechen|vorstellen|recherchieren|ansehen|anschauen|anhören|eintragen|aufschreiben|wiederholen|üben|lernen|mitbringen|abgeben|korrigieren)\b/;
+  var LABEL = /^(Rückblick|Wiederholung|Merke|Merksatz|Wichtig|Info|Hinweis|Zusammenfassung|Ergebnis|Fazit|Definition|Erklärung)\s*:\s*/i;
+  function stripLabel(c) { return c.replace(LABEL, ''); }
+  function exam(c) { return !ORGA.test(c); }
+
   /* Sätze bzw. Teilaussagen eines Stichpunkts */
   function clauses(p) {
     p = clean(p); if (!p) return [];
+    /* Abkürzungen wie „z. B.“ nicht als Satzende behandeln */
+    p = p.replace(/\b(z\. ?B|d\. ?h|u\. ?a|bzw|ca|vgl|usw|etc|evtl|ggf|sog|Jh|Chr|v)\.(?= )/g, function (m) { return m.replace(/\./g, '¤'); });
     var out = [], head = '';
     p.split(/;\s+|\.\s+(?=[A-ZÄÖÜ])/).forEach(function (c, i) {
-      c = clean(c).replace(/[.;,]+$/, '');
+      c = stripLabel(clean(c).replace(/¤/g, '.').replace(/[.;,]+$/, ''));
       /* „Prokaryoten: kein Zellkern; die Erbinformation …“ – der zweite Teil bekommt den Bezug „Prokaryoten:“ mit */
       var hm = /^([^:]{2,40}):\s/.exec(c);
       if (hm && hm[1].split(' ').length <= 4) head = hm[1]; else if (i && head && /^[a-zäöü]/.test(c)) c = head + ': ' + c;
-      if (c.length < 18 || c.length > 230) return; out.push(c);
+      if (c.length < 18 || c.length > 230 || !exam(c)) return; out.push(c);
     });
     return out;
   }
@@ -103,7 +112,7 @@
   /* eine Frage aus einer Teilaussage – Typ nach Wunsch, sonst was passt */
   function make(sub, c, want, P) {
     var d = definition(c), ts = terms(c), ns = numbers(c);
-    var why = ' Im Heft steht: ' + c + '.';
+    var src = FROM[c] === 'Lernstoff' ? 'Im Lernstoff steht' : 'Im Heft steht', why = ' ' + src + ': ' + c + '.', same = FROM[c] === 'Lernstoff' ? ' Genau so steht es im Lernstoff.' : ' Genau so steht es im Heft.';
     var tryType = function (t) {
       if (t === 'def' && d) {
         var o = distractors(d.t, P.defs.map(function (x) { return x.t; }), d.d, 3, P.nearDefs);
@@ -122,7 +131,7 @@
         return { type: 'mc', subject: sub, q: 'Welches Wort fehlt? „' + pre + '___' + post + '“', o: oo, a: oo.indexOf(pick.w), why: why };
       }
       if (t === 'tf' && wordy(c)) {
-        if (rnd(2)) return { type: 'tf', subject: sub, s: c + '.', a: true, why: ' Genau so steht es im Heft.' };
+        if (rnd(2)) return { type: 'tf', subject: sub, s: c + '.', a: true, why: same };
         /* falsche Aussage: Begriff vertauschen oder Zahl ändern */
         if (ns.length && (rnd(2) || !ts.length)) {
           var nn = ns[rnd(ns.length)], nv = otherNumber(nn.n);
@@ -132,7 +141,7 @@
           var tt = ts[rnd(ts.length)], dd = distractors(tt.w, P.words, c, 1, P.near)[0];
           if (dd) return { type: 'tf', subject: sub, s: c.slice(0, tt.i) + dd + c.slice(tt.i + tt.w.length) + '.', a: false, why: ' Richtig ist „' + tt.w + '“, nicht „' + dd + '“.' + why };
         }
-        return { type: 'tf', subject: sub, s: c + '.', a: true, why: ' Genau so steht es im Heft.' };
+        return { type: 'tf', subject: sub, s: c + '.', a: true, why: same };
       }
       return null;
     };
@@ -141,14 +150,33 @@
     return null;
   }
 
+  /* Lerneinheiten aus den Prüfungen, die zum Stoff der Stunde passen (das ist der prüfungsrelevante Stoff) */
+  function toks(t) { var o = {}; low(t).replace(/[₀-₉⁰-⁹]/g, '').split(/[^a-zäöüß0-9]+/).forEach(function (w) { if (w.length >= 5 && !STOPS[w]) o[w.length > 7 ? w.slice(0, 7) : w] = 1; }); return o; }
+  function unitsFor(l) {
+    var lt = toks((l.title || '') + ' ' + (l.points || []).join(' ')), t0 = new Date().toISOString().slice(0, 10), out = [];
+    (DATA.exams || []).filter(function (e) { return e.subject === l.subject; }).forEach(function (e) {
+      (e.units || []).forEach(function (u) {
+        var ut = toks((u.title || '') + ' ' + (u.learn || []).join(' ')), tt = toks(u.title), sc = 0;
+        Object.keys(lt).forEach(function (w) { if (ut[w]) sc += tt[w] ? 2 : 1; });
+        if (sc >= 3) out.push({ u: u, sc: sc + (e.date >= t0 ? 2 : 0) });
+      });
+    });
+    out.sort(function (a, b) { return b.sc - a.sc; });
+    return out.filter(function (m) { return m.sc >= out[0].sc * 0.6; }).slice(0, 2).map(function (m) { return m.u; });
+  }
+
   /* Kurztest aus einer oder mehreren Stunden: n Fragen, gemischt, gleichmäßig über die Stunden verteilt */
   function quiz(lessons, n) {
     n = Math.max(3, Math.min(12, n || 6));
     var per = lessons.map(function (l) {
-      var cs = []; (l.points || []).forEach(function (p) { clauses(p).forEach(function (c) { cs.push(c); }); });
+      /* zuerst der Prüfungsstoff aus dem Heft, dann der passende Stoff aus den Lerneinheiten */
+      var hc = [], uc = [], seenC = {};
+      (l.points || []).forEach(function (p) { clauses(p).forEach(function (c) { if (!seenC[c]) { seenC[c] = 1; hc.push(c); } }); });
+      unitsFor(l).forEach(function (u) { (u.learn || []).forEach(function (p) { clauses(p).forEach(function (c) { if (!seenC[c]) { seenC[c] = 1; uc.push(c); FROM[c] = 'Lernstoff'; } }); }); });
+      var cs = shuffle(hc).concat(shuffle(uc).slice(0, Math.max(3, n - hc.length)));
       var base = pool(l.subject), near = [], nd = [];
       cs.forEach(function (c) { terms(c).forEach(function (t) { near.push(t.w); }); var d = definition(c); if (d) nd.push(d.t); });
-      return { l: l, cs: shuffle(cs), P: { words: base.words, defs: base.defs, near: near, nearDefs: nd } };
+      return { l: l, cs: cs, P: { words: base.words, defs: base.defs, near: near, nearDefs: nd } };
     }).filter(function (x) { return x.cs.length; });
     if (!per.length) return [];
     var types = shuffle(['def', 'gap', 'tf', 'mcgap', 'tf', 'gap', 'def', 'tf', 'mcgap', 'gap', 'tf', 'def']), out = [], used = {}, ansUsed = {}, k = 0, guard = 0;
