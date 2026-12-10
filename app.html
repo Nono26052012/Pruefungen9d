@@ -2725,6 +2725,8 @@ new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)if(ms[i].addedNode
   /* Ausgeblendete Einträge (Admin): Liste in app/lbhide, gilt für alle Ranglisten. Man selbst sieht sich immer. */
   var LB_HIDE = [], lbAll = [], lbAdmin = false;
   function lbHideF(rs) { lbAll = rs; return rs.filter(function (r) { if (r.id === myId) return true; if (LB_HIDE.indexOf(r.id) >= 0) return false; return !(r.ids && r.ids.some(function (i) { return LB_HIDE.indexOf(i) >= 0; })); }); }
+  function lbIsHid(r) { return LB_HIDE.indexOf(r.id) >= 0 || !!(r.ids && r.ids.some(function (i) { return LB_HIDE.indexOf(i) >= 0; })); }
+  function hiddenHtml() { if (!lbAdmin || !LB_HIDE.length) return ''; var hs = lbAll.filter(function (r) { return r.id !== myId && lbIsHid(r); }); if (!hs.length) return ''; return '<h2>Ausgeblendet (nur du siehst das)</h2><ol class="lb">' + hs.map(function (r) { return '<li>' + av(r, '–', '') + '<span class="nm">' + esc(r.name || 'Ohne Namen') + ' <button type="button" class="lbchat" data-lbshow="' + esc(r.id) + '" title="Wieder in der Rangliste zeigen" aria-label="' + esc(r.name || '') + ' wieder in der Rangliste zeigen">↩️</button></span><span class="pt"></span></li>'; }).join('') + '</ol>'; }
   function hideBtn(r) { return lbAdmin && r && r.id !== myId ? ' <button type="button" class="lbchat" data-lbhide="' + esc(r.id) + '" title="Aus der Rangliste nehmen" aria-label="' + esc(r.name || '') + ' aus der Rangliste nehmen">🚫</button>' : ''; }
   /* Tippfehler im Namen korrigieren: gilt nur, solange der Name noch genau so lautet */
   var LB_NAMEFIX = { 'u_cn74B5brRMhi8MW4uOVfnA': ['Disela', 'Gisela'] };
@@ -2822,6 +2824,7 @@ new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)if(ms[i].addedNode
     if (!ready && !dbMissing) h += '<p class="empty">Rangliste lädt …</p>';
     else if (!list.length) h += '<p class="empty">Noch niemand hat in diesem Schuljahr Punkte.</p>';
     else h += '<ol class="lb">' + list.map(function (r) { return '<li class="' + (r.place <= 3 ? 'p' + r.place : '') + (r.id === myId ? ' you' : '') + '">' + av(r, r.place, moodOf(r.place, mx, list.length)) + '<span class="nm">' + esc(r.name) + (r.id === myId ? ' (du)' : '') + chatBtn(r) + hideBtn(r) + mdHtml(r) + '</span><span class="pt">' + r.pts + '</span></li>'; }).join('') + '</ol>';
+    h += hiddenHtml();
     h += '<p class="meta" style="margin-top:10px">Hier zählen alle Punkte vom ganzen Schuljahr zusammen, sie werden nicht jeden Montag zurückgesetzt. Ab September beginnt eine neue Jahreswertung. Die Platz-Farben und das Polarlicht richten sich weiter nach der Wochen-Rangliste.</p>';
     return h;
   }
@@ -2849,6 +2852,7 @@ new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)if(ms[i].addedNode
     else h += '<ol class="lb">' + gl.map(function (r) { var gmx = gl.reduce(function (m, x) { return Math.max(m, x.place); }, 0); return '<li class="' + (r.place <= 3 ? 'q' + r.place : '') + (r.id === myId ? ' you' : '') + '">' + av(r, r.place, moodOf(r.place, gmx, gl.length)) + '<span class="nm">' + esc(r.name) + (r.id === myId ? ' (du)' : '') + chatBtn(r) + hideBtn(r) + '</span><span class="pt">' + f2(r.g.a) + '<small>' + r.g.n + (r.g.n === 1 ? ' Fach' : ' F.') + '</small></span></li>'; }).join('') +
       /* du selbst ohne Schnitt: trotzdem in der Liste zeigen, mit Grund */
       (!me && myId && P.name ? '<li class="you nog">' + av({ id: myId, name: P.name, av: P.av }, '–', '') + '<span class="nm">' + esc(P.name) + ' (du)</span><span class="pt" style="font-size:13px;font-weight:600">' + (!gOnV() ? 'versteckt' : 'noch keine Noten') + '</span></li>' : '') + '</ol>';
+    h += hiddenHtml();
     h += klListHtml(KL);
     h += '<h2>So funktioniert es</h2><div class="lbbox"><p class="meta">Dein Schnitt ist genau der Gesamtschnitt aus dem Fenster „Noten“: alle Fächer mit Noten, Hauptfächer zählen doppelt. Jede Fachnote wird wie im Notenrechner berechnet (Schulaufgaben und kleine Leistungsnachweise gewichtet). Bei gleichem Schnitt liegt vorne, wer mehr Fächer mit Noten hat. Die Noten trägt jeder selbst ein.</p><p class="meta">Der <b>Klassenschnitt</b> ist der Mittelwert aus den Schnitten aller in der Klasse, die Noten eingetragen haben – auch von denen, die ihren Schnitt in der Liste verstecken. Er wird erst ab ' + KL_MIN + ' Schülerinnen und Schülern angezeigt. Die Klasse stellt jeder in den Einstellungen ein (vorgegeben ist 9d).</p><p class="meta">Platz 1 bekommt <b>Diamant</b> (schillernder Regenbogen mit Glitzer), Platz 2 <b>Smaragd</b> (grüne Lichtstrahlen) und Platz 3 <b>Saphir</b> (blaue Sternennebel) als Hintergrund und Hauptfarbe. Das gilt vor den Gold-, Silber- und Bronze-Farben der Punkte-Rangliste.</p></div>';
     return h;
@@ -3377,6 +3381,7 @@ new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)if(ms[i].addedNode
     if (!ready && !dbMissing) h += '<p class="empty">Rangliste lädt …</p>';
     else if (!list.length) h += '<p class="empty">Diese Woche hat noch niemand Punkte. Sei die oder der Erste!</p>';
     else { var mxP = list.reduce(function (m, r) { return Math.max(m, r.place); }, 0); h += '<ol class="lb">' + list.map(function (r) { return '<li class="' + (r.place <= 3 ? 'p' + r.place : '') + (r.id === myId ? ' you' : '') + '">' + av(r, r.place, moodOf(r.place, mxP, list.length)) + '<span class="nm">' + esc(r.name) + (r.id === myId ? ' (du)' : '') + chatBtn(r) + hideBtn(r) + mdHtml(r) + '</span><span class="pt">' + r.pts + '</span></li>'; }).join('') + '</ol>'; }
+    h += hiddenHtml();
     if (lw.length) h += '<h2>Letzte Woche</h2><ol class="lb">' + lw.map(function (r, i) { return '<li class="p' + (i + 1) + (r.id === myId ? ' you' : '') + '">' + av(r, i + 1, i === 0 ? 'happy' : '') + '<span class="nm">' + esc(r.name) + mdHtml(r) + '</span><span class="pt">' + r.pts + '</span></li>'; }).join('') + '</ol>';
     h += '<details class="rfold"><summary><h2>So gibt es Punkte</h2></summary><div class="lbbox"><table>' + RULES.map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>'; }).join('') + '</table>' +
       '<p class="meta" style="margin-top:8px">Du bekommst so viel Prozent der Punkte, wie du richtig hattest (7 von 10 im Quiz = 14 Punkte). Jede Aufgabe bringt nur einmal Punkte. Platz 1, 2 und 3 bekommen in ihrer App Gold, Silber oder Bronze als Hintergrund und Hauptfarbe, solange sie auf dem Platz sind. Dazu gibt es das animierte Polarlicht in der Platzfarbe. Alle anderen bekommen das Polarlicht nur, wenn sie es über die Lern-Serie in den Einstellungen freigeschaltet haben.</p>' +
@@ -3479,6 +3484,17 @@ new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)if(ms[i].addedNode
       await hRef.set({ ids: ids, ts: Date.now() });
       LB_HIDE = ids; rows = lbHideF(lbAll); render(); try { toast(nm + ' ist ausgeblendet.'); } catch (e2) {}
     } catch (er) { alert('Ausblenden hat nicht geklappt: ' + (er && er.message || er)); }
+  }, true);
+  document.addEventListener('click', async function (e) {
+    var b = e.target.closest && e.target.closest('[data-lbshow]'); if (!b || !lbAdmin || !db) return;
+    e.preventDefault(); e.stopPropagation();
+    var id = b.getAttribute('data-lbshow'), r = lbAll.find(function (x) { return x.id === id; }), nm = r && r.name ? r.name : 'Dieser Eintrag';
+    try {
+      var hRef = db.collection('app').doc('lbhide'), cur = null; try { var g = await hRef.get(); cur = g && g.exists ? (typeof g.data === 'function' ? g.data() : g.data) : null; } catch (e1) {}
+      var drop = [id].concat(r && r.ids ? r.ids : []), ids = (cur && Array.isArray(cur.ids) ? cur.ids : LB_HIDE).filter(function (i) { return drop.indexOf(i) < 0; });
+      await hRef.set({ ids: ids, ts: Date.now() });
+      LB_HIDE = ids; rows = lbHideF(lbAll); render(); try { toast(nm + ' ist wieder in der Rangliste.'); } catch (e2) {}
+    } catch (er) { alert('Wieder einblenden hat nicht geklappt: ' + (er && er.message || er)); }
   }, true);
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-lbv]'); if (!b) return; try { localStorage.setItem('lb-view', b.dataset.lbv); } catch (er) {} P.view = b.dataset.lbv; save(); render(); });
   document.addEventListener('change', function (e) { if (e.target.matches && e.target.matches('[data-lbgfx]')) { try { localStorage.setItem('lb-gfx', e.target.checked ? '1' : '0'); } catch (er) {} P.gfx = e.target.checked; save(); render(); toast(e.target.checked ? 'Noten-Farben sind an.' : 'Noten-Farben sind aus.'); } });
