@@ -3780,19 +3780,28 @@ new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)if(ms[i].addedNode
   var lastOnl = '', onlT = 0;
   var seenInv = {}, room = null, myPeer = null, lobby = [], gameRoom = null, inviteOut = null, invitesIn = [], connected = false;
   var GN = { wd: 'Wordle', sd: 'Sudoku', c4: 'Vier gewinnt', ch: 'Schach', sv: 'Schiffe versenken' };
-  function lobbyPresence(extra) { if (!room) return; var base = { gm: { n: myName(), at: curGameKind() || '', u: window.MY_UID || '' } }; room.presence(Object.assign(base, extra || {})).catch(function () {}); }
+  /* Zuletzt aktiv: jede Eingabe (Tippen, Klicken, Scrollen) zählt; höchstens einmal pro Minute an die anderen melden */
+  var lastAct = Date.now(), laSent = 0, ACT_MS = 5 * 60000;
+  function markAct() { lastAct = Date.now(); if (room && lastAct - laSent > 60000) lobbyPresence({}); }
+  ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(function (ev) { window.addEventListener(ev, markAct, { capture: true, passive: true }); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) markAct(); });
+  function lobbyPresence(extra) { if (!room) return; laSent = Date.now(); var base = { gm: { n: myName(), at: curGameKind() || '', u: window.MY_UID || '', la: lastAct } }; room.presence(Object.assign(base, extra || {})).catch(function () {}); }
   function curGameKind() { return cur ? cur.kind : (window.SCHACH && SCHACH.snap && SCHACH.snap() ? 'ch' : ''); }
   function others() { return lobby.filter(function (p) { return !p.sameTab && p.kind === 'viewer' && p.presence && p.presence.gm; }); }
-  /* Für die Anzeige: jede Person nur einmal (mehrere Tabs/Geräte zusammengefasst), die eigenen anderen Tabs nicht */
+  /* Für die Anzeige: jede Person nur einmal (mehrere Tabs/Geräte zusammengefasst), die eigenen anderen Tabs nicht, und nur wer in den letzten 5 Minuten in irgendeinem Tab etwas gemacht hat */
   function onlineUniq() {
     var me = window.MY_UID || '', by = {}, out = [];
     var sc = function (p) { var s = 0; if (inviteOut && inviteOut.to === p.peer) s += 4; if (p.presence.inv && p.presence.inv.to === myPeer) s += 2; if (p.presence.gm.at) s += 1; return s; };
-    others().forEach(function (p) { var u = p.presence.gm.u; if (me && u === me) return; var k = typeof u === 'string' && u ? 'u:' + u : 'p:' + p.peer, c = by[k]; if (!c) { by[k] = p; out.push(p); } else if (sc(p) > sc(c)) { out[out.indexOf(c)] = p; by[k] = p; } });
+    var now = Date.now();
+    others().forEach(function (p) { var u = p.presence.gm.u, la = p.presence.gm.la; if (me && u === me) return; if (typeof la !== 'number' || now - la > ACT_MS) return; var k = typeof u === 'string' && u ? 'u:' + u : 'p:' + p.peer, c = by[k]; if (!c) { by[k] = p; out.push(p); } else if (sc(p) > sc(c)) { out[out.indexOf(c)] = p; by[k] = p; } });
     return out;
   }
   /* Anzeigenamen korrigieren wie in der Rangliste (Pneu ist Pauls zweites Konto, Disela = Gisela) */
   var NAME_FIX = { 'Pneu': 'Paul', 'Disela': 'Gisela', 'real Sebbo': 'Sebbo' };
   function peerName(p) { var n = p && p.presence && p.presence.gm && p.presence.gm.n; if (typeof n === 'string' && NAME_FIX[n]) n = NAME_FIX[n]; return typeof n === 'string' && n ? n.slice(0, 20) : 'Jemand'; }
+  /* Alle 30 Sekunden prüfen, ob jemand inaktiv geworden ist, und die Liste dann neu zeichnen */
+  var lastUq = '';
+  setInterval(function () { if (!room) return; var k = onlineUniq().map(function (p) { return p.peer; }).join(','); if (k === lastUq) return; lastUq = k; updateBadge(); if (!cur) renderMenu(); }, 30000);
   function updateBadge() { var n = onlineUniq().length; pres.textContent = n; pres.hidden = !n || !connected; }
   function onLobby(ch) {
     lobby = ch.peers.slice(); var me = lobby.find(function (p) { return p.sameTab; }); if (me) myPeer = me.peer;
