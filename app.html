@@ -2278,10 +2278,17 @@ function busyNow(){var m=document.getElementById('modal');if((m&&!m.hidden&&m.ch
    Andere Neuladen-Wünsche (z. B. Daten vom anderen Gerät) über APP_RELOAD: sofort, wenn nichts offen ist, sonst nach der Aufgabe. */
 function typing(){var a=document.activeElement;return !!(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.isContentEditable)&&a.value!=='');}
 var want=false,had=false,idle=0;
-function go(){try{location.reload();}catch(e){}}
-window.APP_RELOAD=function(){want=true;if(!busyNow()&&!typing())go();};
+function ss(k,v){try{if(v===undefined)return sessionStorage.getItem(k);if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v);}catch(e){}return null;}
+/* welches Fenster gerade offen ist (für die Fortsetzung nach einem Neuladen durch den Browser) */
+function openId(){var ds=document.querySelectorAll('[aria-modal="true"]');for(var i=0;i<ds.length;i++)if(vis(ds[i])){var e=ds[i];while(e.parentElement&&e.parentElement!==document.body)e=e.parentElement;return e.id||'?';}try{if(window.GAME_BUSY&&GAME_BUSY())return 'spiel';}catch(e2){}return '';}
+/* Neuladen durch die App wird mit Grund vermerkt. Fehlt der Grund, obwohl ein Fenster offen war, hat der Browser die Seite neu geladen (z. B. zu wenig Speicher auf dem Gerät). */
+(function(){var why=ss('rl-why'),was=ss('rl-open');ss('rl-why',null);ss('rl-open',null);
+  if(was&&!why){window.RL_RESUME=was;try{var l=JSON.parse(localStorage.getItem('rl-log')||'[]');l.push({t:Date.now(),open:was});localStorage.setItem('rl-log',JSON.stringify(l.slice(-20)));}catch(e){}
+    setTimeout(function(){try{var d=document.createElement('div');d.className='stoast';d.style.zIndex='500';d.textContent='Der Browser hat die Seite neu geladen – dein Stand ist gespeichert.';document.body.appendChild(d);setTimeout(function(){d.remove();},6000);}catch(e){}},1500);}})();
+function go(r){ss('rl-why',r||'app');try{location.reload();}catch(e){}}
+window.APP_RELOAD=function(){want=true;if(!busyNow()&&!typing())go('daten');};
 /* erst neu laden, wenn 2 Sekunden lang nichts offen ist (kein kurzer Wechsel zwischen zwei Fenstern einer Aufgabe) */
-setInterval(function(){if(busyNow()){had=true;idle=0;return;}if(typing()){idle=0;return;}if(++idle<2)return;if(want||(had&&new Date().toDateString()!==d0))go();had=false;},1000);})();
+setInterval(function(){ss('rl-open',openId());if(busyNow()){had=true;idle=0;return;}if(typing()){idle=0;return;}if(++idle<2)return;if(want||(had&&new Date().toDateString()!==d0))go(want?'daten':'neuer-tag');had=false;},1000);})();
 </script>
 <script>
 /* Fortschritt sichern: Häkchen, Quiz-Ergebnisse, Karteikarten und Einstellungen werden
@@ -4759,12 +4766,12 @@ new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)if(ms[i].addedNode
 </script>
 
 
-<script src="schach.js?v=202612071019"></script><script src="vertretung.js?v=202612071019"></script><script src="umzug.js?v=202612071019"></script>
+<script src="schach.js?v=202612071019"></script><script src="vertretung.js?v=202612071019"></script><script src="umzug.js?v=202612111900"></script>
 <script src="stoff.js?v=202612071019"></script>
 <script src="lernkurve.js?v=202612071019"></script>
 <script src="abo.js?v=202612071019"></script>
 <script src="anleitung.js?v=202612071019"></script>
-<script src="latd.js?v=202612071019"></script><script src="zeit.js?v=202612071019"></script>
+<script src="latd.js?v=202612111900"></script><script src="zeit.js?v=202612071019"></script>
 <script>
 /* Sternenhimmel: bunte Sterne in der eigenen Hauptfarbe (und Nachbartönen), als zufällige Sternfelder erzeugt */
 (function () {

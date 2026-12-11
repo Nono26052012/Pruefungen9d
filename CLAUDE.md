@@ -7,3 +7,4 @@
 
 ## Neuladen
 - Die App lädt nie mitten in einer Übung oder einem Spiel neu. Neu laden nur über `window.APP_RELOAD()` – das wartet, bis kein Fenster mehr offen ist und kein Spiel läuft (`window.GAME_BUSY`).
+- Wer selbst `location.reload()` aufruft, setzt vorher `sessionStorage['rl-why']` (Grund). Sonst wird es als „vom Browser neu geladen“ gemeldet und in `localStorage['rl-log']` protokolliert.

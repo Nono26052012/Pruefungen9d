@@ -159,7 +159,7 @@
         go.disabled = true; msg('Übernehme …');
         var ok = await useCode(data);
         msg(ok ? '✓ Fertig! Die App lädt neu …' : 'Gespeichert, aber dieses Gerät konnte nicht alles ablegen. Die App lädt neu …');
-        setTimeout(function () { location.reload(); }, 1200);
+        setTimeout(function () { try { sessionStorage.setItem('rl-why', 'umzug'); } catch (e) {} location.reload(); }, 1200);
       } catch (e) { data = null; go.disabled = false; go.textContent = 'Übernehmen'; go.className = 'main'; msg('Das hat nicht geklappt: ' + (e && (e.message || e.code) || e)); }
     };
   }

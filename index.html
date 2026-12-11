@@ -138,7 +138,7 @@ window.claude = {
   web: true,
   use: async (n) => n === 'db' ? DB : n === 'user' ? USER : n === 'room' ? (LOBBY = LOBBY || makeRoom('lobby')) : null
 };
-window.webLogout = async () => { await signOut(auth); location.reload(); };
+window.webLogout = async () => { await signOut(auth); try { sessionStorage.setItem('rl-why', 'abmelden'); } catch (e) {} location.reload(); };
 
 /* ---------- Anmelden, Klassencode, App laden ---------- */
 /* Die App-Daten liegen verschlüsselt neben der Seite (daten.enc); den Schlüssel bekommen nur Mitglieder der Klasse aus der Datenbank */

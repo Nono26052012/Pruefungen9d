@@ -177,4 +177,6 @@
   todayRow();
   var rq = 0; new MutationObserver(function () { if (!rq) rq = requestAnimationFrame(function () { rq = 0; todayRow(); }); }).observe(document.body, { childList: true, subtree: true });
   window.LATD = { open: open, steps: STEPS };
+  /* hat der Browser die Seite mitten im Training neu geladen: Fenster wieder öffnen, es geht beim gespeicherten Wort weiter */
+  if (window.RL_RESUME === 'ldDlg') { window.RL_RESUME = null; setTimeout(function () { if (!dlg) open(); }, 400); }
 })();
