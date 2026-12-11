@@ -2263,14 +2263,19 @@ applyTheme();
 <script>
 /* Neuer Tag: App neu laden, damit Countdown und "Heute lernen" stimmen */
 (function(){var d0=new Date().toDateString();
-function busyNow(){var m=document.getElementById('modal');return !!((m&&!m.hidden&&m.childElementCount)||document.querySelector('#pt:not([hidden]),#chess:not([hidden]),#ki:not([hidden]),#exPop:not([hidden]),#lsPop:not([hidden])'));}
+/* "beschäftigt" = irgendein Fenster (Übung, Test, Latein-Hausaufgabe, Lernen, Spiel …) ist offen oder ein Spiel läuft noch */
+function vis(el){return !!(el&&!el.hidden&&el.getClientRects().length);}
+function busyNow(){var m=document.getElementById('modal');if((m&&!m.hidden&&m.childElementCount)||document.querySelector('#pt:not([hidden]),#chess:not([hidden]),#ki:not([hidden]),#exPop:not([hidden]),#lsPop:not([hidden])'))return true;
+  var ds=document.querySelectorAll('[aria-modal="true"],[role="dialog"]');for(var i=0;i<ds.length;i++)if(vis(ds[i]))return true;
+  try{if(window.GAME_BUSY&&GAME_BUSY())return true;}catch(e){}return false;}
 /* Die App lädt nie mitten in einer Aufgabe neu. Neuer Tag: erst neu laden, wenn man eine Aufgabe erledigt (geschlossen) hat.
    Andere Neuladen-Wünsche (z. B. Daten vom anderen Gerät) über APP_RELOAD: sofort, wenn nichts offen ist, sonst nach der Aufgabe. */
 function typing(){var a=document.activeElement;return !!(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.isContentEditable)&&a.value!=='');}
-var want=false,was=false;
+var want=false,had=false,idle=0;
 function go(){try{location.reload();}catch(e){}}
 window.APP_RELOAD=function(){want=true;if(!busyNow()&&!typing())go();};
-setInterval(function(){var b=busyNow();if(was&&!b){if(want||new Date().toDateString()!==d0)go();}else if(want&&!b&&!typing())go();was=b;},1000);})();
+/* erst neu laden, wenn 2 Sekunden lang nichts offen ist (kein kurzer Wechsel zwischen zwei Fenstern einer Aufgabe) */
+setInterval(function(){if(busyNow()){had=true;idle=0;return;}if(typing()){idle=0;return;}if(++idle<2)return;if(want||(had&&new Date().toDateString()!==d0))go();had=false;},1000);})();
 </script>
 <script>
 /* Fortschritt sichern: Häkchen, Quiz-Ergebnisse, Karteikarten und Einstellungen werden
@@ -3870,6 +3875,8 @@ new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)if(ms[i].addedNode
   document.addEventListener('visibilitychange', function () { if (!document.hidden) markAct(); });
   function lobbyPresence(extra) { if (!room) return; laSent = Date.now(); presLast = extra || {}; var base = { gm: { n: myName(), at: curGameKind() || '', u: window.MY_UID || '', la: lastAct } }; room.presence(Object.assign(base, extra || {})).catch(function () {}); }
   function curGameKind() { return cur ? cur.kind : (window.SCHACH && SCHACH.snap && SCHACH.snap() ? 'ch' : ''); }
+  /* für das Neuladen: ein Spiel läuft noch (nicht beendet) */
+  window.GAME_BUSY = function () { return !!(cur && !cur.over); };
   function others() { return lobby.filter(function (p) { return !p.sameTab && p.kind === 'viewer' && p.presence && p.presence.gm; }); }
   /* Für die Anzeige: jede Person nur einmal (mehrere Tabs/Geräte zusammengefasst), die eigenen anderen Tabs nicht, und nur wer in den letzten 5 Minuten in irgendeinem Tab etwas gemacht hat */
   function onlineUniq() {
