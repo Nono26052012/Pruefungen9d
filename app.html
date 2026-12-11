@@ -2747,6 +2747,16 @@ new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)if(ms[i].addedNode
       m._raw = { sy: keep.sy, ytot: keep.ytot, total: keep.total, pts: keep.pts, week: keep.week, lastWeek: keep.lastWeek, lastPts: keep.lastPts };
       Object.assign(keep, m); rs = rs.filter(function (r) { return r !== drop; });
     });
+    /* Doppelte Konten (z. B. nach einem Umzug aus der Claude-Version): gleicher Name und genau gleiche Noten (mind. 3) = dieselbe Person, nur einmal zeigen */
+    var seen = {};
+    rs.slice().sort(function (x, y) { return (y.id === myId) - (x.id === myId) || (+y.ts || 0) - (+x.ts || 0); }).forEach(function (r) {
+      if (!r.g || !(r.g.n >= 3) || !r.name) return;
+      var k = String(r.name).trim().toLowerCase() + '|' + r.g.a + '|' + r.g.n, keep = seen[k];
+      if (!keep) { seen[k] = r; return; }
+      ['ytot', 'total', 'pts', 'lastPts', 'lv'].forEach(function (f) { if ((+r[f] || 0) > (+keep[f] || 0)) keep[f] = r[f]; });
+      keep.av = keep.av || r.av; keep.ids = (keep.ids || [keep.id]).concat(r.ids || [r.id]);
+      rs = rs.filter(function (x) { return x !== r; });
+    });
     return rs;
   }
   var pushT = 0;
