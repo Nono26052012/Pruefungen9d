@@ -49,14 +49,14 @@ function calc(s){
 function totals(){
   var hs=0,hn=0,ns=0,nn=0;
   D.subjects.forEach(function(s){var a=calc(s).avg;if(a==null)return;if(s.haupt){hs+=a;hn++;}else{ns+=a;nn++;}});
-  var H=hn?hs/hn:null,N=nn?ns/nn:null,w=2,T=(hn||nn)?(hs*w+ns)/(hn*w+nn):null;
+  var H=hn?hs/hn:null,N=nn?ns/nn:null,T=H!=null&&N!=null?(2*H+N)/3:(H!=null?H:N); /* erst Schnitt der Hauptfächer und Schnitt der Nebenfächer, dann 2:1 */
   return {H:H,N:N,T:T,hn:hn,nn:nn};
 }
 var ov=document.getElementById('nt');
 function render(){
   var t=totals(),h='<div class="nt-s" role="dialog" aria-modal="true" aria-label="Noten"><div class="nt-top"><h2>Noten</h2><button class="nt-x" data-a="close" aria-label="Schließen">×</button></div>';
   h+='<div class="nt-sum"><div class="nt-box main"><b>'+f2(t.T)+'</b><span>Gesamtschnitt</span></div><div class="nt-box"><b>'+f2(t.H)+'</b><span>Hauptfächer ('+t.hn+')</span></div><div class="nt-box"><b>'+f2(t.N)+'</b><span>Nebenfächer ('+t.nn+')</span></div></div>';
-  h+='<div class="nt-hint">Hauptfächer zählen im Gesamtschnitt doppelt so viel wie Nebenfächer. Tippe auf ein Fach, um Noten einzutragen.</div>';
+  h+='<div class="nt-hint">Gesamtschnitt = (2 × Schnitt der Hauptfächer + Schnitt der Nebenfächer) : 3. Tippe auf ein Fach, um Noten einzutragen.</div>';
   D.subjects.forEach(function(s,i){
     var c=calc(s),open=i===openIx;
     h+='<div class="nt-row"><div class="nt-h" data-a="tog" data-i="'+i+'"><span class="nt-n">'+esc(s.n)+'</span><span class="nt-cnt">'+(s.g.length?s.g.length+' Note'+(s.g.length>1?'n':''):'')+'</span><button class="chip'+(s.haupt?' on':'')+'" data-a="haupt" data-i="'+i+'">'+(s.haupt?'Hauptfach':'Nebenfach')+'</button><span class="nt-avg">'+f2(c.avg)+'</span></div>';
