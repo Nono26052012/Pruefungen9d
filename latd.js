@@ -170,7 +170,7 @@
     /* Web-Version: das Tagestraining gibt es nur, wenn der eigene Latein-Schnitt schlechter als 3,5 ist (ohne Lateinnoten: keins) */
     var la = latAvg(); if (!(la != null && la > 3.5)) { var old = td.querySelector('.ldrow'); if (old) old.remove(); return; }
     var k = nDone(), all = k === STEPS.length, r = td.querySelector('.ldrow'), txt = 'Latein-Tagestraining: ' + esc(NEW) + (OLD.length ? ', ' + esc(OLD.join(', ')) : '') + ' und Abschlussprüfung <span class="min">· ' + k + '/' + STEPS.length + ' geschafft</span>';
-    var html = '<span style="flex:none;width:24px;text-align:center" aria-hidden="true">' + (all ? '✅' : '🏛️') + '</span><label style="cursor:pointer" data-ldopen><span class="tag">Latein</span>' + txt + '</label><button type="button" class="go" data-ldopen>' + (all ? 'Ansehen' : k ? 'Weiter' : 'Starten') + '</button>';
+    var html = '<span style="flex:none;width:24px;text-align:center" aria-hidden="true">' + (all ? '✅' : '🏛️') + '</span><label style="cursor:pointer" data-ldopen><span class="tag">Latein</span>' + txt + '</label><button type="button" class="go" data-ldopen>' + (all ? 'Ansehen' : (k || (function () { var p = load('latd-pos'); return p && p.d === today() && p.ui && p.ui.v !== 'home'; })()) ? 'Weiter' : 'Starten') + '</button>';
     if (r) { if (r.dataset.h !== html) { r.innerHTML = html; r.dataset.h = html; r.classList.toggle('done', all); } return; }
     r = document.createElement('div'); r.className = 'task ldrow' + (all ? ' done' : ''); r.innerHTML = html; r.dataset.h = html; td.insertBefore(r, td.firstChild);
   }
