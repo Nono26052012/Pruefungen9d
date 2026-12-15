@@ -4739,7 +4739,40 @@ run();})();
     el.setAttribute('aria-label', (c ? 'Jetzt ' + nm(c.k) + ', endet um ' + P[c.r][1] + ' Uhr' : 'Nächste Stunde: ' + nm(n.k) + ', ' + when + ' um ' + P[n.r][0] + ' Uhr') + '. Stundenplan öffnen');
   }
   function openTT() { var b = document.getElementById('ttBtn'); if (b) b.click(); }
-  el.addEventListener('click', openTT);
+  /* Tipp auf den Countdown: großer Vollbild-Countdown mit Sekunden */
+  var big = null, bigT = 0;
+  function hms(s) { s = Math.max(0, Math.ceil(s)); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(x).padStart(2, '0'); }
+  function bigPaint() {
+    if (!big) return; var now = Date.now(), n = find(now), c = current(now);
+    if (!n && !c) return bigClose();
+    var left, title, sub, pct = null;
+    if (c) { left = c.b - c.t; title = nm(c.k); sub = 'bis Stundenende · ' + (c.r + 1) + '. Stunde endet um ' + P[c.r][1] + ' Uhr'; pct = Math.min(100, (c.t - c.a) / (c.b - c.a) * 100); }
+    else { left = (n.a - now) / 1000; title = nm(n.k); sub = 'bis zur ' + (n.r + 1) + '. Stunde · ' + (n.off === 0 ? 'heute' : n.off === 1 ? 'morgen' : WD[n.wd]) + ' um ' + P[n.r][0] + ' Uhr'; }
+    var d = big.querySelector('.bcd-n'); d.textContent = left >= 86400 ? fmt(left) : hms(left); d.classList.toggle('soon', left <= 300);
+    big.querySelector('.bcd-k').textContent = c ? 'Jetzt' : 'Nächste Stunde';
+    big.querySelector('.bcd-s').textContent = title; big.querySelector('.bcd-m').textContent = sub;
+    var bar = big.querySelector('.bcd-bar'); bar.hidden = pct == null; if (pct != null) bar.firstChild.style.width = pct.toFixed(2) + '%';
+  }
+  function bigOpen() {
+    if (big) return;
+    if (!document.getElementById('bcdCss')) { var st = document.createElement('style'); st.id = 'bcdCss'; st.textContent =
+      '#bcd{position:fixed;inset:0;z-index:95;display:flex}#bcd>.bcd-w{flex:1;box-sizing:border-box;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:calc(20px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));text-align:center;animation:bcdIn .25s ease;position:relative}' +
+      '@keyframes bcdIn{from{opacity:0;transform:scale(.96)}}#bcd .x{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;font-size:34px}' +
+      '#bcd .bcd-k{font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--soft)}#bcd .bcd-s{font-size:clamp(26px,7vw,44px);font-weight:700;line-height:1.1}' +
+      '#bcd .bcd-n{font-size:clamp(72px,24vw,240px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;color:var(--blue);letter-spacing:-.02em}#bcd .bcd-n.soon{color:var(--red)}' +
+      '@media (prefers-reduced-motion:no-preference){#bcd .bcd-n.soon{animation:bcdP 1s ease-in-out infinite}@keyframes bcdP{50%{transform:scale(1.04)}}}' +
+      '#bcd .bcd-m{font-size:16px;color:var(--soft)}#bcd .bcd-bar{width:min(520px,90%);height:10px;border-radius:6px;background:var(--grid);overflow:hidden;margin-top:8px}#bcd .bcd-bar i{display:block;height:100%;background:var(--blue);border-radius:6px;transition:width .9s linear}' +
+      '#bcd .bcd-tt{margin-top:18px}'; document.head.appendChild(st); }
+    big = document.createElement('div'); big.id = 'bcd';
+    big.innerHTML = '<div class="bcd-w" role="dialog" aria-modal="true" aria-label="Countdown"><button type="button" class="x" data-bcdx aria-label="Schließen">×</button><div class="bcd-k"></div><div class="bcd-s"></div><div class="bcd-n" aria-live="off"></div><div class="bcd-m"></div><div class="bcd-bar"><i></i></div><button type="button" class="btn bcd-tt" data-bcdtt>Stundenplan</button></div>';
+    document.body.appendChild(big); document.body.style.overflow = 'hidden';
+    big.addEventListener('click', function (e) { if (e.target.closest('[data-bcdtt]')) { bigClose(); openTT(); return; } bigClose(); });
+    bigPaint(); bigT = setInterval(bigPaint, 250); try { if (window.fixInk) fixInk(big); } catch (e) {}
+    var x = big.querySelector('[data-bcdx]'); if (x) x.focus();
+  }
+  function bigClose() { if (!big) return; clearInterval(bigT); big.remove(); big = null; document.body.style.overflow = ''; try { el.focus(); } catch (e) {} }
+  document.addEventListener('keydown', function (e) { if (big && e.key === 'Escape') bigClose(); });
+  el.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.c')) { bigOpen(); return; } openTT(); });
   el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openTT(); } });
   /* Countdown in der „Mögliche Ex“-Box: wie lange bis zur nächsten Stunde im jeweiligen Fach */
   function exCd() {
