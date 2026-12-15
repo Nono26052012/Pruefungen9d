@@ -1726,6 +1726,7 @@ function tabHtml(sub, tab) {
   if (tab === 'vokabeln') {
     const cs = cardSets(sub);
     return '<div style="display:flex;gap:8px;align-items:center"><input style="flex:1" class="search" id="vsearch" type="search" placeholder="Wort suchen …" autocapitalize="off" autocorrect="off"><button class="sm main" data-mix="' + esc(sub.id) + '">5-Min-Runde</button></div><div id="vres"></div>' +
+      (sub.subject === 'Latein' ? '<div class="box2" style="margin-top:12px;display:flex;gap:10px;align-items:center"><div style="flex:1"><p><b>🏛️ Latein-Übersetzer</b></p><p class="meta">Lateinische Sätze Wort für Wort übersetzen – nur mit euren Vokabeln. Auch Deutsch → Latein.</p></div><button class="sm main" data-lueopen>Öffnen</button></div>' : '') +
       (sub.current ? (() => { const cx = cs.find(x => (x.secs || []).includes('WS ' + sub.current)); return cx ? '<div class="box2" style="margin-top:12px;border-color:var(--blue)"><p><b>Ihr seid gerade bei Wortschatz ' + sub.current + '</b></p><p class="meta">Laut deinem OneNote-Heft – wird werktags aktualisiert.</p><div class="prac"><button class="sm main" data-cards="' + esc(cx.id) + '" data-sec="WS ' + sub.current + '">WS ' + sub.current + ' üben</button><button class="sm" data-list="' + esc(cx.id) + '" data-sec="WS ' + sub.current + '">Liste</button></div><div data-listbox="' + esc(cx.id) + '|WS ' + sub.current + '"></div></div>' : ''; })() : '') +
       '<h3 style="margin-top:14px">Nach Kapitel</h3><div class="list">' + cs.map(x => { const st = boxStat(x);
         const secs = x.secs || [], b = boxes[x.id] || {};
@@ -4785,7 +4786,7 @@ run();})();
 <script src="lernkurve.js?v=202612071019"></script>
 <script src="abo.js?v=202612071019"></script>
 <script src="anleitung.js?v=202612071019"></script>
-<script src="latd.js?v=202612131400"></script><script src="zeit.js?v=202612071019"></script>
+<script src="latd.js?v=202612131400"></script><script src="latue.js?v=202612151200"></script><script src="zeit.js?v=202612071019"></script>
 <script>
 /* Sternenhimmel: bunte Sterne in der eigenen Hauptfarbe (und Nachbartönen), als zufällige Sternfelder erzeugt */
 (function () {
