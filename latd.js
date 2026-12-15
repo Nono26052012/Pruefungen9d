@@ -122,6 +122,20 @@
     nearSecs(6).forEach(function (s) { BY[s].forEach(function (c) { var t = c.f.replace(/\([^)]*\)/g, '').replace(/\s(Adv|Präp|Subj|Perf|subst)\b.*$/, '').trim(); if (/^[^,\/]+\s[^,\/]+$/.test(t) && !/\b(m|f|n|Gen|Dat|Akk|Abl)\b/.test(t) && !verbOf(c)) out.push({ q: c.f, b: c.b, auto: 1 }); }); });
     return out;
   }
+  /* Sätze aus dem aktuellen Lektionstext: LAT.saetze ([{l, la, de}]) und alles, was die tägliche Aktualisierung aus dem Heft
+     in „Letzte Stunde“ als „Lateinischer Satz. – Deutsche Übersetzung.“ eingetragen hat. Nur aus den (verschlüsselten) App-Daten, nie hier im Code. */
+  var EX_LP = ['Verb: richtige Person und Zeit, aktiv oder passiv', 'Subjekt und Objekt richtig erkannt', 'Satzbau richtig: Nebensätze, AcI, Partizipien', 'Kein Wort vergessen, der Sinn stimmt'];
+  function exLt() {
+    var out = [], seen = {}, add = function (la, de) { la = la.trim(); de = de.trim(); var k = laN(la); if (k && de && !seen[k]) { seen[k] = 1; out.push([CUR, la, de, EX_LP, 1]); } };
+    (LAT.saetze || []).forEach(function (x) { if (x && +x.l >= CUR - 1 && x.la && x.de) add(String(x.la), String(x.de)); });
+    (D.lessons || []).filter(function (l) { return l && l.subject === 'Latein'; }).forEach(function (l) { [l, l.prev].forEach(function (u) { ((u && u.points) || []).forEach(function (p) {
+      var m = String(p).split(/\s[–—]\s/); if (m.length !== 2) return;
+      var la = m[0].replace(/^[^:]{0,60}:\s*/, '').replace(/\s*\((HS|NS)[^)]*\)/g, ''), de = m[1];
+      if (!/[.?!]["“”]?$/.test(la.trim()) || !/[.?!]["“”]?$/.test(de.trim()) || la.trim().split(/\s+/).length < 4 || /[äöüß]|\b(der|die|das|und|ist|sind|wir|ein|eine|mit|von|wird|nicht)\b/i.test(la)) return;
+      add(la, de);
+    }); }); });
+    return out;
+  }
   function exSa() { return EX_SA.filter(function (s) { return s[0] <= CUR; }); }
   function okLa(v, want) { var a = laN(v); return !!a && a === laN(want); }
   function okFw(v, t) { return okLa(v, t.la) || t.all.replace(/\([^)]*\)/g, '').split(',').some(function (p) { return p.trim().length > 2 && okLa(v, p); }); }
@@ -134,7 +148,7 @@
     });
     var fw = exFw(), used = {}; shuffle(fw.slice(0, 8)).concat(fw.slice(8)).forEach(function (f) { if (Object.keys(used).length < 2 && !used[f.la]) { used[f.la] = 1; T.push({ k: 'f', t: '2) Latein lebt', q: f.q, F: [{ l: 'Lateinisches Ursprungswort', w: f.la, k: 'fw', all: f.all }, { l: 'Deutsche Bedeutung des lateinischen Wortes', w: f.b, k: 'de' }] }); } });
     cu.slice(0, 3).concat(au.slice(0, 1), cu.slice(3), au.slice(1)).slice(0, 4).forEach(function (w) { T.push({ k: 'w', t: '3) Wendungen', q: w.q, tip: w.tip, F: [{ l: 'Übersetzung', w: w.b, k: 'we' }] }); });
-    shuffle(exSa()).slice(0, 1).forEach(function (s) { T.push({ k: 's', t: '4) Satz übersetzen', q: s[1], de: s[2], P: s[3] }); });
+    shuffle(exLt()).slice(0, 1).concat(shuffle(exSa()).slice(0, 1)).forEach(function (s) { T.push({ k: 's', t: s[4] ? '4) Satz aus dem Lektionstext' : '4) Satz übersetzen', q: s[1], de: s[2], P: s[3] }); });
     return T;
   }
   function exMax(t) { return t.k === 's' ? t.P.length : t.F.length; }
@@ -148,7 +162,8 @@
       '<h4>1) Stammformen</h4>' + tb(['Infinitiv', 'Präsens', 'Perfekt', 'PPP'], exVerbs().map(function (v) { return [v.inf + '\n= ' + v.b, v.f[0], v.f[1], v.f[2] || '—']; })) +
       '<h4>2) Latein lebt: Fremdwörter</h4>' + tb(['Fremdwort', 'Ursprungswort', 'Bedeutung'], exFw().map(function (f) { return [f.q, f.la, f.b]; })) +
       '<h4>3) Wendungen</h4>' + tb(['Latein', 'Deutsch'], exWe().map(function (w) { return [w.q, w.auto ? w.b : w.b.split(';')[0]]; })) +
-      (exSa().length ? '<h4>4) Sätze: darauf kommt es an</h4><ul class="exul"><li><b>Gerundiv + esse</b> (colendus est) = muss … werden. Wer es tun muss, steht im Dativ: <i>mihi</i> = ich muss.</li><li><b>AcI</b> nach cēnseō, sciō, putō = „dass …“</li><li><b>cum + Konjunktiv</b> = weil, als oder obwohl. Was passt?</li><li><b>Partizip Perfekt Passiv</b> (doctus) = „unterrichtet (worden)“. Wer es getan hat: ā / ab + Ablativ.</li><li><b>Deponentien</b> (nītor, ūtor) sehen passiv aus, sind aber aktiv.</li><li>Such zuerst das Verb, dann das Subjekt im Nominativ. Schreib für jeden Satz etwas hin, auch für den zweiten.</li></ul>' : '');
+      (exLt().length ? '<h4>4) Sätze aus dem Lektionstext</h4><p class="meta">In der Ex kommt oft ein Satz direkt aus dem aktuellen Text. Diese solltest du ohne Hilfe übersetzen können. Den ganzen Text findest du in deinem Heft.</p>' + tb(['Latein', 'Deutsch'], exLt().map(function (x) { return [x[1], x[2]]; })) : '') +
+      (exSa().length ? '<h4>' + (exLt().length ? '5' : '4') + ') Sätze: darauf kommt es an</h4><ul class="exul"><li><b>Gerundiv + esse</b> (colendus est) = muss … werden. Wer es tun muss, steht im Dativ: <i>mihi</i> = ich muss.</li><li><b>AcI</b> nach cēnseō, sciō, putō = „dass …“</li><li><b>cum + Konjunktiv</b> = weil, als oder obwohl. Was passt?</li><li><b>Partizip Perfekt Passiv</b> (doctus) = „unterrichtet (worden)“. Wer es getan hat: ā / ab + Ablativ.</li><li><b>Deponentien</b> (nītor, ūtor) sehen passiv aus, sind aber aktiv.</li><li>Such zuerst das Verb, dann das Subjekt im Nominativ. Schreib für jeden Satz etwas hin, auch für den zweiten.</li></ul>' : '');
   }
   function drawEx() {
     var i = ui.i, h;
@@ -318,7 +333,7 @@
   }
   todayRow();
   var rq = 0; new MutationObserver(function () { if (!rq) rq = requestAnimationFrame(function () { rq = 0; todayRow(); }); }).observe(document.body, { childList: true, subtree: true });
-  window.LATD = { open: open, steps: STEPS, ex: { verbs: exVerbs, fw: exFw, we: exWe, tasks: exTasks, okWe: okWe, check: check } };
+  window.LATD = { open: open, steps: STEPS, ex: { lt: exLt, verbs: exVerbs, fw: exFw, we: exWe, tasks: exTasks, okWe: okWe, check: check } };
   /* hat der Browser die Seite mitten im Training neu geladen: Fenster wieder öffnen, es geht beim gespeicherten Wort weiter */
   if (window.RL_RESUME === 'ldDlg') { window.RL_RESUME = null; setTimeout(function () { if (!dlg) open(); }, 400); }
 })();
