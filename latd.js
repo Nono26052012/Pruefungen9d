@@ -187,6 +187,14 @@
     }).join('') + (r && t.tip ? '<p class="meta">💡 ' + esc(t.tip) + '</p>' : '');
     return h + '<button class="b" type="submit">' + (r ? (ui.k + 1 < ui.list.length ? 'Weiter' : 'Ergebnis') : t.k === 's' ? 'Lösung zeigen' : 'Prüfen') + '</button></form>' + (t.k === 's' || r ? '' : '<p class="meta">Längenstriche (ā, ē …) musst du nicht schreiben.</p>');
   }
+  /* Ergebnis jeder fertigen Übungs-Ex für die Lernkurve merken: {Startzeit: {d: Tag, p: Prozent}} */
+  function exLog(u) {
+    try { if (!u || u.v !== 'exr' || !u.t0 || !u.list || !u.list.length) return; var g = 0, m = 0, L = load('latex-v1') || {}; if (L[u.t0]) return;
+      u.list.forEach(function (t, j) { m += exMax(t); g += exGot(u.R[j]); }); if (!m) return;
+      L[u.t0] = { d: iso(new Date(u.t0)), p: Math.round(g / m * 100) }; var K = Object.keys(L).sort(function (a, b) { return a - b; }); while (K.length > 60) delete L[K.shift()]; store('latex-v1', L);
+    } catch (e) {}
+  }
+  (function () { var p = load('latd-pos'); if (p) exLog(p.ui); })(); /* zuletzt fertige Übungs-Ex von vor diesem Update nachtragen */
   function exSubmit() {
     var t = ui.list[ui.k], r = ui.R[ui.k];
     if (!r) {
@@ -200,6 +208,7 @@
     var q = exSum();
     if (ui.k + 1 < ui.list.length) { pts(ui.i, q.g / q.m); ui.k++; return draw(); }
     ui.v = 'exr'; ui.sec = Math.round((Date.now() - ui.t0) / 1000); ui.pass = q.g >= Math.ceil(q.m * EX_PASS); ui.got = 0;
+    exLog(ui);
     if (ui.pass) { var S = state(); S.ok[STEPS[ui.i].id] = true; store(KEY, S); ui.got = pts(ui.i, 1, true); }
     draw(); todayRow();
   }

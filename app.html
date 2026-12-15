@@ -2301,7 +2301,7 @@ setInterval(function(){var oi=openId();ss('rl-open',oi);lo(oi);if(busyNow()){had
    zusätzlich im eigenen, privaten Speicher des Claude-Kontos abgelegt (nur auf claude.ai).
    Wird der Gerätespeicher geleert, holt die App alles von dort zurück. */
 (function(){
-var KEYS=["klasse-done","klasse-sched","klasse-best","klasse-boxes","klasse-prefs","theme-v1","noten-v1","tests-v1","pt-stats","klasse-pts","lern-zeit-v1","schach-gh","hausi-v1","tut-v1","latd-v1","latd-pos","hw-zeit-v1"], DOC='fortschritt-9d';
+var KEYS=["klasse-done","klasse-sched","klasse-best","klasse-boxes","klasse-prefs","theme-v1","noten-v1","tests-v1","pt-stats","klasse-pts","lern-zeit-v1","schach-gh","hausi-v1","tut-v1","latd-v1","latd-pos","hw-zeit-v1","latex-v1"], DOC='fortschritt-9d';
 function get(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function put(k,v){try{localStorage.setItem(k,v);return localStorage.getItem(k)===v;}catch(e){return false;}}
 function snap(){var o={};KEYS.forEach(function(k){var v=get(k);if(v!=null)o[k]=v;});return o;}
@@ -4814,12 +4814,12 @@ run();})();
 </script>
 
 
-<script src="schach.js?v=202612071019"></script><script src="vertretung.js?v=202612071019"></script><script src="umzug.js?v=202612111900"></script>
+<script src="schach.js?v=202612071019"></script><script src="vertretung.js?v=202612071019"></script><script src="umzug.js?v=202612151910"></script>
 <script src="stoff.js?v=202612071019"></script>
-<script src="lernkurve.js?v=202612071019"></script>
+<script src="lernkurve.js?v=202612151910"></script>
 <script src="abo.js?v=202612071019"></script>
 <script src="anleitung.js?v=202612071019"></script>
-<script src="latd.js?v=202612151830"></script><script src="latue.js?v=202612151200"></script><script src="zeit.js?v=202612071019"></script>
+<script src="latd.js?v=202612151910"></script><script src="latue.js?v=202612151200"></script><script src="zeit.js?v=202612071019"></script>
 <script>
 /* Sternenhimmel: bunte Sterne in der eigenen Hauptfarbe (und Nachbartönen), als zufällige Sternfelder erzeugt */
 (function () {
