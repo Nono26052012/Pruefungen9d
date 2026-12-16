@@ -149,8 +149,8 @@
     });
     var fw = exFw(), used = {}; shuffle(fw.slice(0, 8)).concat(fw.slice(8)).forEach(function (f) { if (Object.keys(used).length < 2 && !used[f.la]) { used[f.la] = 1; var v = f.v, de = { l: 'Deutsche Bedeutung des lateinischen Wortes', w: f.b, k: 'de' };
       if (!v) { T.push({ k: 'f', t: '2) Latein lebt', q: f.q, F: [{ l: 'Lateinisches Ursprungswort (Grundform)', w: f.la, k: 'fw', all: f.all }, de] }); return; }
-      /* Ursprungswort ist ein Verb: alle Stammformen abfragen */
-      T.push({ k: 'f', t: '2) Latein lebt', q: f.q, F: [{ l: 'Lateinisches Ursprungswort (Infinitiv)', w: v.inf }].concat(stForms(v), de),
+      /* Ursprungswort ist ein Verb: nur der Infinitiv zählt */
+      T.push({ k: 'f', t: '2) Latein lebt', q: f.q, F: [{ l: 'Lateinisches Ursprungswort (Infinitiv)', w: v.inf }, de],
         tip: /ī$/.test(v.inf) ? 'Dieses Verb hat im Präsens passive Formen, aber aktive Bedeutung. Deshalb endet der Infinitiv auf -ī und nicht auf -re: ' + v.inf + '.' : '' }); } });
     cu.slice(0, 3).concat(au.slice(0, 1), cu.slice(3), au.slice(1)).slice(0, 4).forEach(function (w) { T.push({ k: 'w', t: '3) Wendungen', q: w.q, tip: w.tip, F: [{ l: 'Übersetzung', w: w.b, k: 'we' }] }); });
     shuffle(exLt()).slice(0, 1).concat(shuffle(exSa()).slice(0, 1)).forEach(function (s) { T.push({ k: 's', t: s[4] ? '4) Satz aus dem Lektionstext' : '4) Satz übersetzen', q: s[1], de: s[2], P: s[3] }); });
@@ -165,7 +165,7 @@
     var tb = function (hd, rows) { return '<div class="extw"><table class="ext"><tr>' + hd.map(function (x) { return '<th>' + x + '</th>'; }).join('') + '</tr>' + rows.map(function (r) { return '<tr>' + r.map(function (x) { return '<td>' + esc(x) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>'; };
     return '<p class="meta">Schau dir alles an und deck die rechte Seite mit der Hand ab. Danach kommt eine Übungs-Ex.</p>' +
       '<h4>1) Stammformen</h4>' + tb(['Infinitiv', 'Präsens', 'Perfekt', 'PPP'], exVerbs().map(function (v) { return [v.inf + '\n= ' + v.b, v.f[0], v.f[1], v.f[2] || '—']; })) +
-      '<h4>2) Latein lebt: Fremdwörter</h4>' + tb(['Fremdwort', 'Ursprungswort (mit Stammformen)', 'Bedeutung'], exFw().map(function (f) { return [f.q, f.v ? [f.v.inf].concat(f.v.f).join(', ') : f.la, f.b]; })) +
+      '<h4>2) Latein lebt: Fremdwörter</h4>' + tb(['Fremdwort', 'Ursprungswort', 'Bedeutung'], exFw().map(function (f) { return [f.q, f.v ? f.v.inf : f.la, f.b]; })) +
       '<h4>3) Wendungen</h4>' + tb(['Latein', 'Deutsch'], exWe().map(function (w) { return [w.q, w.auto ? w.b : w.b.split(';')[0]]; })) +
       (exLt().length ? '<h4>4) Sätze aus dem Lektionstext</h4><p class="meta">In der Ex kommt oft ein Satz direkt aus dem aktuellen Text. Diese solltest du ohne Hilfe übersetzen können. Den ganzen Text findest du in deinem Heft.</p>' + tb(['Latein', 'Deutsch'], exLt().map(function (x) { return [x[1], x[2]]; })) : '') +
       (exSa().length ? '<h4>' + (exLt().length ? '5' : '4') + ') Sätze: darauf kommt es an</h4><ul class="exul"><li><b>Gerundiv + esse</b> (colendus est) = muss … werden. Wer es tun muss, steht im Dativ: <i>mihi</i> = ich muss.</li><li><b>AcI</b> nach cēnseō, sciō, putō = „dass …“</li><li><b>cum + Konjunktiv</b> = weil, als oder obwohl. Was passt?</li><li><b>Partizip Perfekt Passiv</b> (doctus) = „unterrichtet (worden)“. Wer es getan hat: ā / ab + Ablativ.</li><li><b>Deponentien</b> (nītor, ūtor) sehen passiv aus, sind aber aktiv.</li><li>Such zuerst das Verb, dann das Subjekt im Nominativ. Schreib für jeden Satz etwas hin, auch für den zweiten.</li></ul>' : '');
