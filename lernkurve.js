@@ -7,7 +7,7 @@
     '#lkBox .lkn{font-weight:600;font-size:14px}#lkBox .lkm{font-size:12px;opacity:.75}#lkBox svg{width:100%;height:46px;display:block}#lkBox .lkv{font-weight:700;font-size:15px;text-align:right;min-width:3.5em}#lkBox .lkv small{display:block;font-weight:400;font-size:12px;opacity:.75}';
   document.head.appendChild(css);
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  var SUBJ = null, EXN = 'Latein: Übungs-Ex';
+  var SUBJ = null, EXN = 'Latein: Übungs-Ex', PRN = 'Latein: Abschlussprüfung';
   function subjects() {
     if (SUBJ) return SUBJ; SUBJ = {};
     try { var D = JSON.parse(document.getElementById('app-data').textContent);
@@ -23,8 +23,8 @@
       var nm = S[id] || S[id.replace(/-probe$/, '')] || id;
       (Array.isArray(h[id]) ? h[id] : []).forEach(function (r) { var p = +r.p; if (!isFinite(p)) return; if (p <= 1.5) p *= 100; (by[nm] = by[nm] || []).push({ d: String(r.d || ''), p: Math.max(0, Math.min(100, p)) }); });
     });
-    /* Übungs-Exen aus dem Latein-Tagestraining (latd.js) als eigene Zeile */
-    try { var X = JSON.parse(localStorage.getItem('latex-v1') || '{}') || {}; Object.keys(X).sort(function (a, b) { return a - b; }).forEach(function (t) { var r = X[t], p = r && +r.p; if (r && isFinite(p)) (by[EXN] = by[EXN] || []).push({ d: String(r.d || ''), p: Math.max(0, Math.min(100, p)) }); }); } catch (e) {}
+    /* Übungs-Exen und Abschlussprüfungen aus dem Latein-Tagestraining (latd.js) als eigene Zeilen */
+    try { var X = JSON.parse(localStorage.getItem('latex-v1') || '{}') || {}; Object.keys(X).sort(function (a, b) { return a - b; }).forEach(function (t) { var r = X[t], p = r && +r.p, nm = r && r.k === 'pruef' ? PRN : EXN; if (r && isFinite(p)) (by[nm] = by[nm] || []).push({ d: String(r.d || ''), p: Math.max(0, Math.min(100, p)) }); }); } catch (e) {}
     Object.keys(by).forEach(function (k) { by[k].sort(function (a, b) { return a.d.localeCompare(b.d); }); by[k] = by[k].slice(-12); });
     return by;
   }
@@ -84,10 +84,10 @@
   function paint() {
     var sec = document.querySelector('[data-sec="learn"]'); if (!sec || sec.hidden) return;
     var by = data(), keys = Object.keys(by).sort(function (a, b) { return a.localeCompare(b, 'de'); });
-    var html = '<h3>📈 Lernkurve <small style="font-weight:400;opacity:.75">deine Probetests und Übungs-Exen</small></h3>' + (keys.length ? keys.map(function (k) {
+    var html = '<h3>📈 Lernkurve <small style="font-weight:400;opacity:.75">deine Probetests, Übungs-Exen und Prüfungen</small></h3>' + (keys.length ? keys.map(function (k) {
       var a = by[k], l = a[a.length - 1], f = a[0], dif = Math.round(l.p - f.p);
-      return '<div class="lkr"><div><div class="lkn">' + esc(k) + '</div><div class="lkm">' + a.length + (k === EXN ? (a.length === 1 ? ' Übungs-Ex' : ' Übungs-Exen') : a.length === 1 ? ' Test' : ' Tests') + ' · zuletzt ' + esc(fmt(l.d)) + '</div></div>' + spark(a) + '<div class="lkv">' + Math.round(l.p) + ' %' + (a.length > 1 ? '<small>' + (dif > 0 ? '+' : '') + dif + ' seit Start</small>' : '') + '</div></div>';
-    }).join('') + '<p class="lkm" style="margin:8px 0 0">Gestrichelt: 80 % – ab da gilt ein Test als bestanden.</p>' : '<p class="lkm" style="margin:0">Mach einen Probetest (bei einer Prüfung oder unter Üben) oder eine Übungs-Ex im Latein-Tagestraining, dann siehst du hier, wie du dich entwickelst.</p>') + vocHtml();
+      return '<div class="lkr"><div><div class="lkn">' + esc(k) + '</div><div class="lkm">' + a.length + (k === EXN ? (a.length === 1 ? ' Übungs-Ex' : ' Übungs-Exen') : k === PRN ? (a.length === 1 ? ' Prüfung' : ' Prüfungen') : a.length === 1 ? ' Test' : ' Tests') + ' · zuletzt ' + esc(fmt(l.d)) + '</div></div>' + spark(a) + '<div class="lkv">' + Math.round(l.p) + ' %' + (a.length > 1 ? '<small>' + (dif > 0 ? '+' : '') + dif + ' seit Start</small>' : '') + '</div></div>';
+    }).join('') + '<p class="lkm" style="margin:8px 0 0">Gestrichelt: 80 % – ab da gilt ein Test als bestanden.</p>' : '<p class="lkm" style="margin:0">Mach einen Probetest (bei einer Prüfung oder unter Üben) eine Ex-Vorbereitung oder eine Übungs-Ex bzw. Abschlussprüfung im Latein-Tagestraining, dann siehst du hier, wie du dich entwickelst.</p>') + vocHtml();
     if (html === last && document.getElementById('lkBox')) return; last = html;
     var box = document.getElementById('lkBox');
     if (!box) { box = document.createElement('section'); box.id = 'lkBox'; sec.appendChild(box); }

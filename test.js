@@ -272,14 +272,14 @@
   var RK = 'pt-resume';
   function rkOf() { if (!S || !S.ex) return ''; return S.ex.id === 'custom' ? 'custom|' + (S.practice || '') : S.ex.id + '|' + (S.practice || 'Probetest') + '|' + (S.tk || ''); }
   function rAll() { try { var a = JSON.parse(localStorage.getItem(RK) || '{}') || {}; Object.keys(a).forEach(function (k) { if (Date.now() - (a[k].ts || 0) > 3 * 864e5) delete a[k]; }); return a; } catch (e) { return {}; } }
-  function rSave() { if (!S || !S.items || S.res || !S.ex) return; var a = rAll(), k = rkOf(); if (!k) return; a[k] = { ex: S.ex.id, subject: S.ex.subject, practice: S.practice || '', tk: S.tk || '', custom: !!S.custom, items: S.items, ans: S.ans, ts: Date.now() }; try { localStorage.setItem(RK, JSON.stringify(a)); } catch (e) {} }
+  function rSave() { if (!S || !S.items || S.res || !S.ex) return; var a = rAll(), k = rkOf(); if (!k) return; a[k] = { ex: S.ex.id, subject: S.ex.subject, practice: S.practice || '', tk: S.tk || '', custom: !!S.custom, again: !!S.again, items: S.items, ans: S.ans, ts: Date.now() }; try { localStorage.setItem(RK, JSON.stringify(a)); } catch (e) {} }
   function rDel() { var a = rAll(), k = rkOf(); if (k && a[k]) { delete a[k]; try { localStorage.setItem(RK, JSON.stringify(a)); } catch (e) {} } }
   function rFor(exId) { var a = rAll(); return Object.keys(a).filter(function (k) { return a[k].ex === exId && !a[k].custom; }).map(function (k) { var v = a[k]; v.k = k; return v; }); }
   function rBtns(exId) { return rFor(exId).map(function (v) { var n = (v.ans || []).filter(function (x) { return x != null && x !== ''; }).length; return '<button class="pt-opt" data-a="resume" data-k="' + esc(v.k) + '" style="border-color:var(--blue,#c42238)"><b>↩ Weitermachen: ' + esc(v.practice || 'Probetest') + '</b><br><span class="pt-tip" style="margin:0">' + n + ' von ' + v.items.length + ' schon beantwortet – deine Antworten sind gespeichert</span></button>'; }).join(''); }
   function resume(k) {
     var v = rAll()[k]; if (!v) return;
     var ex = v.custom ? { id: 'custom', subject: v.subject, units: [] } : findEx(v.ex); if (!ex) return;
-    S = { ex: ex, cfg: null, tk: v.tk, practice: v.practice || '', custom: v.custom };
+    S = { ex: ex, cfg: null, tk: v.tk, practice: v.practice || '', custom: v.custom, again: !!v.again };
     run(v.items, v.ans);
   }
   function run(items, ans) {
@@ -316,6 +316,9 @@
     var pc = max ? tot / max : 0, note = noteOf(pc), d = new Date(), ds = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
     S.sum = { tot: tot, max: max, pc: Math.round(pc * 100), note: note };
     if (!S.practice) (hist[S.ex.id] = hist[S.ex.id] || []).push({ d: ds, p: S.sum.pc, note: note, n: S.items.length }); if (hist[S.ex.id]) hist[S.ex.id] = hist[S.ex.id].slice(-20); saveHist();
+    /* Test aus der Ex-Vorbereitung (wdh.js) für die Lernkurve merken, eigene Zeile pro Fach; „Fehler nochmal üben“ zählt nicht */
+    var xv = S.custom && !S.again && max && /^Ex-Vorbereitung (.+)$/.exec(S.practice || '');
+    if (xv) { var xk = xv[1] + ': Ex-Vorbereitung'; hist[xk] = (hist[xk] || []).concat({ d: ds, p: S.sum.pc, note: note, n: S.items.length }).slice(-20); saveHist(); }
     var wrong = S.items.filter(function (_, i) { return S.res[i].p < S.res[i].max; }).length;
     var passed = pc >= 0.8, tkMsg = '';
     if (S.tk) { tkMsg = passed ? '<div class="pt-tip" style="margin:6px 0 0;color:#2e9b5b">Ab 80 % geschafft – die Aufgabe im Lernplan ist abgehakt.</div>' : '<div class="pt-tip" style="margin:6px 0 0">Für das Häkchen im Lernplan brauchst du 80 %. Übe die Fehler und versuch es nochmal.</div>'; if (passed) markTask(S.tk); }
@@ -373,7 +376,7 @@
     if (a === 'back') { if (S.practice) return hide(); return setup(ex.id); }
     if (a === 'pick') return pickRun(b);
     if (a === 'resume') return resume(b.dataset.k);
-    if (a === 'again') { var keep = S.items.filter(function (_, i) { return S.res[i].p < S.res[i].max; }); return run(shuffle(keep)); }
+    if (a === 'again') { var keep = S.items.filter(function (_, i) { return S.res[i].p < S.res[i].max; }); S.again = true; return run(shuffle(keep)); }
     if (a === 'ai') return feedback(b);
     if (a === 'submit') {
       var open = S.ans.filter(function (x) { return x == null || x === ''; }).length;

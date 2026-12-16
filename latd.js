@@ -278,6 +278,10 @@
     var st = STEPS[ui.i], pass = ui.err.length <= MAXF, n = ui.err.length >= MAXF + 1 ? ui.k + 1 : ui.list.length;
     var got = 0; if (pass) { var s = state(); s.ok[st.id] = true; store(KEY, s); got = pts(ui.i, 1, true); }
     ui = { v: 'res', i: ui.i, pass: pass, err: ui.err, n: ui.list.length, right: (ui.err.length > MAXF ? ui.k + 1 : ui.list.length) - ui.err.length, pop: null, got: got };
+    if (st.exam && ui.n) { /* Abschlussprüfung für die Lernkurve merken (gleicher Speicher wie die Übungs-Exen, k = Art) */
+      var L = load('latex-v1') || {}; L[Date.now()] = { d: iso(new Date()), p: Math.round(ui.right / ui.n * 100), k: 'pruef' };
+      var K = Object.keys(L).sort(function (a, b) { return a - b; }); while (K.length > 60) delete L[K.shift()]; store('latex-v1', L);
+    }
     draw(); todayRow();
   }
   var sample = null;
