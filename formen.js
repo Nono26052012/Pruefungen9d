@@ -1,6 +1,7 @@
 /* „Formenwandler“: Hintergrund für alle, die in der Notenrangliste auf Platz 1 sind UND deren Klasse in der Klassen-Rangliste vorne liegt.
    Dreiecke, Quadrate, Fünfecke, Sechsecke, Sterne und Kreise schweben über den Bildschirm und verwandeln sich fließend ineinander.
-   paintTheme() in app.html setzt dafür :root[data-geo] (zusätzlich zu data-grank="1").
+   paintTheme() in app.html setzt dafür :is(:root[data-geo],:root[data-geoc]) (zusätzlich zu data-grank="1"). Freigeschaltete Konten (FORMEN_FREE in app.html)
+   können ihn auch als Muster wählen, dann setzt applyTheme() :root[data-geoc].
    Seite: Canvas #geoCv. Vollbild-Fenster (.fsbg) und die Vorschau in den Einstellungen: dieselben Formen als animierte SVG-Kachel (--geo). */
 (function () {
   'use strict';
@@ -33,10 +34,11 @@
     return 'url("data:image/svg+xml,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='" + T + "' height='" + T + "'>" + o + '</svg>') + '")';
   }
   var css = document.createElement('style'); css.id = 'geoCss';
-  css.textContent = '#geoCv{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:none}:root[data-geo] #geoCv{display:block}' +
-    ':root[data-geo] body::after{display:none!important}' + /* Glitzer aus, die Formen sollen wirken */
-    ':root[data-geo][data-geo] body::before{opacity:.24!important}' + /* Regenbogen dahinter nur noch als Hauch */
-    ':root[data-geo] .fsbg.fsbg,.abgprev.abgprev[data-bg=formen]{background-image:var(--geo)!important;background-size:' + T + 'px ' + T + 'px!important;background-position:0 0!important;animation:none!important}' +
+  css.textContent = '#geoCv{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:none}:is(:root[data-geo],:root[data-geoc]) #geoCv{display:block}' +
+    ':is(:root[data-geo],:root[data-geoc]) body::after{display:none!important}' + /* Glitzer aus, die Formen sollen wirken */
+    ':is(:root[data-geo],:root[data-geoc]):not(#_) body::before{opacity:.24!important}' + /* Regenbogen dahinter nur noch als Hauch */
+    ':root[data-geoc]:not(#_) body{background-image:none!important;animation:none!important}:root[data-geoc] #aurCv{display:none!important}' +
+    ':is(:root[data-geo],:root[data-geoc]) .fsbg.fsbg,.abgprev.abgprev[data-bg=formen]{background-image:var(--geo)!important;background-size:' + T + 'px ' + T + 'px!important;background-position:0 0!important;animation:none!important}' +
     '.abgprev.abgprev[data-bg=formen]{min-height:210px;background-size:330px 330px!important}';
   document.head.appendChild(css);
   var tKey = '';
@@ -68,9 +70,9 @@
       ctx.fillStyle = c + (.18 + .12 * Math.sin(p * Math.PI)).toFixed(3) + ')'; ctx.fill(); ctx.strokeStyle = c + '.85)'; ctx.stroke();
     });
   }
-  addEventListener('resize', function () { if (root.dataset.geo) size(); });
+  addEventListener('resize', function () { if (on()) size(); });
   function tick(t) {
-    if (!root.dataset.geo) { running = false; return; }
+    if (!on()) { running = false; return; }
     requestAnimationFrame(tick);
     if (document.hidden) { last = t; return; }
     if (t - last < 30) return; var dt = Math.min(.1, (t - last) / 1000); last = t;
@@ -78,7 +80,8 @@
     if (covered || (calm && still)) return; /* Fenster verdeckt alles bzw. Bewegung reduziert: nicht weiterzeichnen */
     draw(calm ? 0 : dt); still = true;
   }
+  function on() { return !!(root.dataset.geo || root.dataset.geoc); }
   var running = false;
-  function start() { if (!root.dataset.geo || running) return; running = true; dark = isDark(); setTile(); size(); last = performance.now(); requestAnimationFrame(tick); }
-  new MutationObserver(start).observe(root, { attributes: true, attributeFilter: ['data-geo'] }); start();
+  function start() { if (!on() || running) return; running = true; dark = isDark(); setTile(); size(); last = performance.now(); requestAnimationFrame(tick); }
+  new MutationObserver(start).observe(root, { attributes: true, attributeFilter: ['data-geo', 'data-geoc'] }); start();
 })();

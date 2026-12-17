@@ -1999,6 +1999,15 @@ const abgUn = () => { try { const z = JSON.parse(localStorage.getItem('lern-zeit
 const CWISH_FREE = ['u_1czgqF2qssaD2o5ay9rThMXind13']; let cwishId = '';
 (async () => { try { if (window.claude && window.claude.web) { const u = await window.claude.use('user'); cwishId = (u && await u.id()) || ''; } } catch (e) {} })();
 const cwishOk = () => abgUn() >= 10 || CWISH_FREE.includes(cwishId);
+/* „Formenwandler“ (formen.js) als frei wählbares Muster: nur für diese Konten (Entwickler, Claude-App und Web-App) */
+const FORMEN_FREE = ['u_VAP61JjCXv2DCjyMynadwQ', 'u_1czgqF2qssaD2o5ay9rThMXind13'];
+let formenFree = false; try { formenFree = localStorage.getItem('formen-frei') === '1'; } catch (e) {}
+(async () => { try {
+  const u = window.claude && typeof window.claude.use === 'function' ? await window.claude.use('user') : null, id = u ? await u.id() : null; if (!id) return;
+  formenFree = FORMEN_FREE.includes(id); try { if (formenFree) localStorage.setItem('formen-frei', '1'); else localStorage.removeItem('formen-frei'); } catch (e) {}
+  if (formenFree && !theme.fg) { theme.fg = 1; ['light', 'dark'].forEach(m => { theme[m] = { ...DEF, ...(theme[m] || {}), bg: 'formen' }; }); saveTheme(); } /* einmalig einschalten, danach frei wählbar */
+  applyTheme();
+} catch (e) {} })();
 const abgOk = k => { const i = ABG.findIndex(x => x[0] === k); return i >= 0 && i < abgUn(); };
 
 /* Eigene Wunsch-Hintergründe (ab der 10. Woche): die KI liefert nur Zahlen und Farben, daraus baut die App das CSS */
@@ -2073,7 +2082,8 @@ const applyTheme = () => {
   const r = document.documentElement.style;
   r.setProperty('--blue', c[m][0]); r.setProperty('--red', c[m][1]);
   cbgStyles();
-  document.body.dataset.bg = (BGS[s.bg] || abgOk(s.bg) || cbgOk(s.bg)) ? s.bg : 'karo';
+  const geoc = s.bg === 'formen' && formenFree; document.body.dataset.bg = (BGS[s.bg] || abgOk(s.bg) || cbgOk(s.bg) || geoc) ? s.bg : 'karo';
+  if (geoc) document.documentElement.dataset.geoc = '1'; else delete document.documentElement.dataset.geoc;
   const b = s.bc === 'eigen' ? hueBg(s.bh || 0, s.bs ?? 60, s.bl ?? 50) : (BGC[s.bc] || BGC.std); r.setProperty('--bg', b[m][0]); r.setProperty('--grid', b[m][1]);
   if (s.ka && kanimOk(s.ka)) document.documentElement.dataset.kfx = s.ka; else delete document.documentElement.dataset.kfx;
   if (s.kc === 'eigen') { const k = hueCard(s.kh || 0, s.ks ?? 40, s.kl ?? 50); r.setProperty('--card', k[m][0]); r.setProperty('--line', k[m][1]); } else { r.removeProperty('--card'); r.removeProperty('--line'); }
@@ -2108,7 +2118,7 @@ function openSettings() {
     (() => { const u = abgUn(); return '<h4>Muster <small style="font-weight:400;color:var(--soft)">' + u + ' von ' + ABG.length + ' animierten freigeschaltet</small></h4><p class="abginfo">Für jede volle Woche, in der du jeden Tag mindestens 10 Minuten lernst (🔥-Serie), wird ein animiertes Muster frei. Gesperrte kannst du antippen und in der Vorschau ausprobieren.</p><div class="sw">' +
       Object.entries(BGS).map(([k, n]) => '<button type="button" data-bgk="' + k + '" aria-pressed="' + (s.bg === k) + '">' + n + '</button>').join('') +
       ABG.map(([k, n], i) => i < u ? '<button type="button" data-bgk="' + k + '" aria-pressed="' + (s.bg === k) + '">' + n + '</button>' : '<button type="button" class="lock" data-lock="' + k + '" data-ln="' + n + '" data-lw="' + (i + 1) + '" aria-pressed="false" title="Noch gesperrt – antippen zum Ausprobieren">🔒 ' + n + ' <small>' + (i + 1) + '. Woche</small></button>').join('') +
-      '<button type="button" class="lock" data-lock="formen" data-ln="Formenwandler" data-lw="geo" aria-pressed="false" title="Antippen zum Ausprobieren">' + (document.documentElement.dataset.geo ? '✓' : '🔒') + ' Formenwandler <small>Platz 1 + Klasse vorne</small></button></div><div class="abgprev" id="abgPrev" hidden></div>'; })() +
+      (formenFree ? '<button type="button" data-bgk="formen" aria-pressed="' + (s.bg === 'formen') + '">Formenwandler</button>' : '<button type="button" class="lock" data-lock="formen" data-ln="Formenwandler" data-lw="geo" aria-pressed="false" title="Antippen zum Ausprobieren">' + (document.documentElement.dataset.geo ? '✓' : '🔒') + ' Formenwandler <small>Platz 1 + Klasse vorne</small></button>') + '</div><div class="abgprev" id="abgPrev" hidden></div>'; })() +
     (() => { const u = abgUn(), cl2 = cbgList(); let h = '<h4>Eigene Wünsche ' + (cwishOk() ? '✨' : '🔒') + '</h4>';
       /* Web-Version: statt der KI baut die Mini-KI (mini-bg.js) den Hintergrund */
       const web = !!(window.claude && window.claude.web);
@@ -4847,7 +4857,7 @@ run();})();
 <script src="lernkurve.js?v=202612161500"></script>
 <script src="abo.js?v=202612071019"></script>
 <script src="anleitung.js?v=202612071019"></script>
-<script src="latd.js?v=202612161900"></script><script src="latue.js?v=202612151200"></script><script src="zeit.js?v=202612071019"></script><script src="rbg.js?v=202612170800"></script><script src="mini-bg.js?v=202612170900"></script><script src="formen.js?v=202612171200"></script>
+<script src="latd.js?v=202612161900"></script><script src="latue.js?v=202612151200"></script><script src="zeit.js?v=202612071019"></script><script src="rbg.js?v=202612170800"></script><script src="mini-bg.js?v=202612170900"></script><script src="formen.js?v=202612171800"></script>
 <script>
 /* Sternenhimmel: bunte Sterne in der eigenen Hauptfarbe (und Nachbartönen), als zufällige Sternfelder erzeugt */
 (function () {
