@@ -490,7 +490,7 @@ details.chap[open]>summary .tx b::after{transform:rotate(45deg)}
 .box2 p{margin:4px 0}
 .bar{display:flex;height:8px;border-radius:9px;overflow:hidden;background:var(--line);margin:8px 0 4px}
 .bar i{display:block;height:100%}.bar .b3{background:var(--ok)}.bar .b2{background:var(--blue);opacity:.55}
-.vlist{width:100%;border-collapse:collapse;margin-top:8px;font-size:15px}
+.vlist{width:100%;border-collapse:collapse;margin-top:8px;font-size:15px}#vres .vlist{background:var(--card);border-radius:12px;overflow:hidden}#vres .vlist td{padding:7px 10px}#vres .vlist tr:last-child td{border-bottom:0}
 .vlist td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
 .vlist td:first-child{font-weight:500;width:45%}
 .search{width:100%;font:inherit;font-size:17px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:10px 12px;min-height:44px}
@@ -1739,7 +1739,7 @@ function tabHtml(sub, tab) {
   }
   if (tab === 'vokabeln') {
     const cs = cardSets(sub);
-    return '<div style="display:flex;gap:8px;align-items:center"><input style="flex:1" class="search" id="vsearch" type="search" placeholder="Wort suchen …" autocapitalize="off" autocorrect="off"><button class="sm main" data-mix="' + esc(sub.id) + '">5-Min-Runde</button></div><div id="vres"></div>' +
+    return '<div style="display:flex;gap:8px;align-items:center"><input style="flex:1" class="search" id="vsearch" type="search" placeholder="' + (sub.subject === 'Latein' ? 'Wort oder Form suchen, z. B. quibus …' : 'Wort suchen …') + '" autocapitalize="off" autocorrect="off"><button class="sm main" data-mix="' + esc(sub.id) + '">5-Min-Runde</button></div><div id="vres"></div>' +
       (sub.subject === 'Latein' ? '<div class="box2" style="margin-top:12px;display:flex;gap:10px;align-items:center"><div style="flex:1"><p><b>🏛️ Latein-Übersetzer</b></p><p class="meta">Lateinische Sätze Wort für Wort übersetzen – nur mit euren Vokabeln. Auch Deutsch → Latein.</p></div><button class="sm main" data-lueopen>Öffnen</button></div>' : '') +
       (sub.current ? (() => { const cx = cs.find(x => (x.secs || []).includes('WS ' + sub.current)); return cx ? '<div class="box2" style="margin-top:12px;border-color:var(--blue)"><p><b>Ihr seid gerade bei Wortschatz ' + sub.current + '</b></p><p class="meta">Laut deinem OneNote-Heft – wird werktags aktualisiert.</p><div class="prac"><button class="sm main" data-cards="' + esc(cx.id) + '" data-sec="WS ' + sub.current + '">WS ' + sub.current + ' üben</button><button class="sm" data-list="' + esc(cx.id) + '" data-sec="WS ' + sub.current + '">Liste</button></div><div data-listbox="' + esc(cx.id) + '|WS ' + sub.current + '"></div></div>' : ''; })() : '') +
       '<h3 style="margin-top:14px">Nach Kapitel</h3><div class="list">' + cs.map(x => { const st = boxStat(x);
@@ -1783,7 +1783,10 @@ function renderHub() {
   const vs = hubEl.querySelector('#vsearch');
   if (vs) vs.oninput = () => { const nz = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), q = nz(vs.value.trim()), out = [];
     if (q.length >= 2) cardSets(sub).forEach(x => x.cards.forEach(c => { if (nz(c.f).includes(q) || nz(c.b).includes(q)) out.push(c); }));
-    hubEl.querySelector('#vres').innerHTML = q.length < 2 ? '' : out.length ? '<table class="vlist">' + out.slice(0, 40).map(c => '<tr><td>' + esc(c.b) + '</td><td>' + esc(c.f) + wTag(c) + '</td></tr>').join('') + '</table>' : '<p class="meta">Nichts gefunden.</p>'; };
+    /* Latein: auch gebeugte Formen finden (quibus → quī/quis, rēgibus → rēx), bestimmt von latue.js */
+    const fm = sub.subject === 'Latein' && q.length >= 2 && window.LUE && LUE.formen ? LUE.formen(vs.value.trim()) : [], mw = new Set(fm.map(x => x.w)).size > 1;
+    const fh = fm.length ? '<p class="meta" style="margin:10px 0 0"><b>Formen</b></p><table class="vlist">' + fm.slice(0, 20).map(x => '<tr><td>' + (mw ? '<span class="meta">' + esc(x.w) + ': </span>' : '') + esc(x.b) + '</td><td>' + esc(x.f) + '<div class="meta">' + x.labs.slice(0, 8).map(esc).join('<br>') + (x.enc ? '<br>mit angehängtem -' + esc(x.enc) : '') + (x.src ? '<br>' + esc(x.src) : '') + '</div></td></tr>').join('') + '</table>' : '';
+    hubEl.querySelector('#vres').innerHTML = q.length < 2 ? '' : (fh || out.length) ? fh + (out.length ? (fh ? '<p class="meta" style="margin:12px 0 0"><b>Vokabeln</b></p>' : '') + '<table class="vlist">' + out.slice(0, 40).map(c => '<tr><td>' + esc(c.b) + '</td><td>' + esc(c.f) + wTag(c) + '</td></tr>').join('') + '</table>' : '') : '<p class="meta">Nichts gefunden.</p>'; };
 }
 hubEl.addEventListener('click', ev => {
   const vw = ev.target.closest('[data-vwdh]'); if (vw) { try { localStorage.setItem('voc-wdh', vw.checked ? 'on' : 'off'); } catch (e) {} return; }
@@ -4857,7 +4860,7 @@ run();})();
 <script src="lernkurve.js?v=202612161500"></script>
 <script src="abo.js?v=202612071019"></script>
 <script src="anleitung.js?v=202612071019"></script>
-<script src="latd.js?v=202612161900"></script><script src="latue.js?v=202612151200"></script><script src="zeit.js?v=202612071019"></script><script src="rbg.js?v=202612170800"></script><script src="mini-bg.js?v=202612170900"></script><script src="formen.js?v=202612172030"></script>
+<script src="latd.js?v=202612161900"></script><script src="latue.js?v=202612172100"></script><script src="zeit.js?v=202612071019"></script><script src="rbg.js?v=202612170800"></script><script src="mini-bg.js?v=202612170900"></script><script src="formen.js?v=202612172030"></script>
 <script>
 /* Sternenhimmel: bunte Sterne in der eigenen Hauptfarbe (und Nachbartönen), als zufällige Sternfelder erzeugt */
 (function () {

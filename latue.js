@@ -520,7 +520,29 @@
       });
       return out;
     }
-    return { analyze: analyze, deLa: deLa, stats: { entries: E.length, forms: Object.keys(FORMS).length }, N: N, _E: E, _FORMS: FORMS, _TAGS: TAGS, _look: look, _gPres: gPres, _gPret: gPret, _gPart: gPart };
+    /* Vokabelsuche: gebeugte Form bestimmen → [{w, f, b, src, enc, labs: ['Dat./Abl. Pl. (m/f/n)', …]}], je Vokabel zusammengefasst */
+    function formen(txt) {
+      var out = [], W = String(txt).split(/[^A-Za-zÀ-ɏ\u0300-\u036f]+/).filter(function (w) { return w.length > 1; }).slice(0, 6);
+      W.forEach(function (w) {
+        var by = [];
+        look(w).forEach(function (a) { if (a.t.x && W.length < 2) return; /* unveränderliche Wörter findet schon die normale Suche */ var g = by.find(function (x) { return x.e === a.e; }); if (!g) by.push(g = { e: a.e, t: [], enc: a.enc || '' }); g.t.push(a.t); });
+        by.forEach(function (g) {
+          var labs = [], L = {}, G = [];
+          var ts = g.t.filter(function (t) { return t.c !== 5; }); if (!ts.length) ts = g.t; /* Vokativ nur nennen, wenn es sonst nichts gibt */
+          ts.forEach(function (t) {
+            if (t.v || t.c == null || t.k === 'Adv.' || t.k === 'Lokativ') { var l = tagLabel(t, g.e); if (l && labs.indexOf(l) < 0) labs.push(l); return; }
+            var k = (t.k || '') + '|' + (t.st || '') + '|' + t.c + '|' + (t.nu || ''), x = L[k]; if (!x) { x = L[k] = { k: t.k || '', c: t.c, nu: t.nu || '', g: [] }; G.push(x); }
+            String(t.g || '').split('/').forEach(function (y) { if (y && x.g.indexOf(y) < 0) x.g.push(y); });
+          });
+          /* gleiche Zahl und gleiches Geschlecht: Fälle zusammenfassen */
+          var M = []; G.forEach(function (x) { var gs = ['m', 'f', 'n'].filter(function (y) { return x.g.indexOf(y) >= 0; }).join('/'), y = M.find(function (z) { return z.k === x.k && z.nu === x.nu && z.g === gs; }); if (!y) M.push(y = { k: x.k, nu: x.nu, g: gs, c: [] }); y.c.push(x.c); });
+          M.forEach(function (x) { var kn = x.k === 'Komp.' ? 'Komparativ' : x.k === 'Superl.' ? 'Superlativ' : x.k; labs.push((kn ? kn + ' · ' : '') + x.c.sort().map(function (c) { return CASES[c]; }).join('/') + (x.nu ? ' ' + x.nu : '') + (x.g && g.e.pos !== 'n' ? ' (' + x.g + ')' : '')); });
+          if (labs.length) out.push({ w: w, f: g.e.f, b: g.e.b, src: (g.e.srcs || [g.e.src]).filter(Boolean).join(', '), enc: g.enc, labs: labs });
+        });
+      });
+      return out;
+    }
+    return { formen: formen, analyze: analyze, deLa: deLa, stats: { entries: E.length, forms: Object.keys(FORMS).length }, N: N, _E: E, _FORMS: FORMS, _TAGS: TAGS, _look: look, _gPres: gPres, _gPret: gPret, _gPart: gPart };
   }
 
   if (typeof module !== 'undefined' && module.exports) { module.exports = { Engine: Engine }; return; }
@@ -605,5 +627,5 @@
     var s = t.closest('[data-luesel]'); if (s) { var p = s.dataset.luesel.split(':'); ui.ch[+p[0]] = +p[1]; return draw(false); }
   });
   document.addEventListener('keydown', function (ev) { if (dlg && ev.key === 'Escape') close(); });
-  window.LUE = { open: open, engine: eng };
+  window.LUE = { open: open, engine: eng, formen: function (t) { try { return eng().formen(t); } catch (e) { return []; } } };
 })();
