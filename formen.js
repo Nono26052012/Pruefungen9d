@@ -5,7 +5,7 @@
    Seite: Canvas #geoCv. Vollbild-Fenster (.fsbg) und die Vorschau in den Einstellungen: dieselben Formen als animierte SVG-Kachel (--geo). */
 (function () {
   'use strict';
-  var root = document.documentElement, body = document.body, N = 60, T = 640;
+  var root = document.documentElement, body = document.body, N = 60, T = 420;
   var calm = false; try { calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
   /* jede Form als N Abstände vom Mittelpunkt (alle 6 Grad) – so lässt sich jede Form Punkt für Punkt in jede andere überblenden */
   function poly(n) { var a = [], s = 2 * Math.PI / n; for (var i = 0; i < N; i++) { var t = (i * 2 * Math.PI / N) % s; a.push(Math.cos(s / 2) / Math.cos(t - s / 2)); } return a; }
@@ -21,17 +21,17 @@
 
   /* ---------- SVG-Kachel für Fenster und Vorschau ---------- */
   function tile(dark) {
-    var o = '', spots = []; for (var y = 0; y < 4; y++) for (var x = 0; x < 4; x++) if ((x + y) % 2 === 0 || Math.random() < .35) spots.push([80 + x * 160 + R(-22, 22), 80 + y * 160 + R(-22, 22)]);
+    var o = '', spots = []; for (var y = 0; y < 7; y++) for (var x = 0; x < 7; x++) if ((x + y) % 2 === 0 || Math.random() < .5) spots.push([30 + x * 60 + R(-9, 9), 30 + y * 60 + R(-9, 9)]);
     spots.forEach(function (p, i) {
-      var r = R(18, 36), k = i % F.length, seq = [k]; while (seq.length < 4) seq.push(next(seq[seq.length - 1])); if (seq[3] === seq[0]) seq[3] = (seq[3] + 1) % F.length === seq[2] ? (seq[3] + 2) % F.length : (seq[3] + 1) % F.length;
+      var r = R(6, 14), k = i % F.length, seq = [k]; while (seq.length < 3) seq.push(next(seq[seq.length - 1])); while (seq[2] === seq[0] || seq[2] === seq[1]) seq[2] = (seq[2] + 1) % F.length;
       var pts = function (q) { return F[q].map(function (v, j) { var a = j * 2 * Math.PI / N - Math.PI / 2; return Math.round(Math.cos(a) * v * r * 10) / 10 + ',' + Math.round(Math.sin(a) * v * r * 10) / 10; }).join(' '); };
       var vals = [], times = [], sp = [], n = seq.length; seq.concat(seq[0]).forEach(function (q, j) { vals.push(pts(q)); times.push((j / n).toFixed(3)); if (j < n) { vals.push(pts(q)); times.push((j / n + .45 / n).toFixed(3)); sp.push('0 0 1 1', '.5 0 .5 1'); } });
-      var col = 'hsl(' + HUE[i % HUE.length] + ',' + (dark ? '85%,68%' : '70%,50%') + ')', dur = R(14, 22).toFixed(1), begin = -R(0, 14);
-      o += "<g transform='translate(" + p[0].toFixed(0) + ' ' + p[1].toFixed(0) + ")'><polygon points='" + pts(k) + "' fill='" + col + "' fill-opacity='.15' stroke='" + col + "' stroke-opacity='.65' stroke-width='2' stroke-linejoin='round'>" +
+      var col = 'hsl(' + HUE[i % HUE.length] + ',' + (dark ? '85%,68%' : '70%,50%') + ')', dur = R(10, 16).toFixed(1), begin = -R(0, 14);
+      o += "<g transform='translate(" + p[0].toFixed(0) + ' ' + p[1].toFixed(0) + ")'><polygon points='" + pts(k) + "' fill='" + col + "' fill-opacity='.15' stroke='" + col + "' stroke-opacity='.65' stroke-width='1.5' stroke-linejoin='round'>" +
         (calm ? '' : "<animate attributeName='points' dur='" + dur + "s' begin='" + begin.toFixed(1) + "s' repeatCount='indefinite' calcMode='spline' keyTimes='" + times.join(';') + "' keySplines='" + sp.join(';') + "' values='" + vals.join(';') + "'/>" +
           "<animateTransform attributeName='transform' type='rotate' from='0' to='" + (i % 2 ? 360 : -360) + "' dur='" + R(40, 70).toFixed(0) + "s' repeatCount='indefinite'/>") + '</polygon></g>';
     });
-    return 'url("data:image/svg+xml,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='" + T + "' height='" + T + "'>" + o + '</svg>') + '")';
+    return 'url("data:image/svg+xml,' + ("<svg xmlns='http://www.w3.org/2000/svg' width='" + T + "' height='" + T + "'>" + o + '</svg>').replace(/%/g, '%25').replace(/</g, '%3C').replace(/>/g, '%3E').replace(/#/g, '%23') + '")';
   }
   var css = document.createElement('style'); css.id = 'geoCss';
   css.textContent = '#geoCv{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:none}:is(:root[data-geo],:root[data-geoc]) #geoCv{display:block}' +
@@ -39,7 +39,7 @@
     ':is(:root[data-geo],:root[data-geoc]):not(#_) body::before{opacity:.24!important}' + /* Regenbogen dahinter nur noch als Hauch */
     ':root[data-geoc]:not(#_) body{background-image:none!important;animation:none!important}:root[data-geoc] #aurCv{display:none!important}' +
     ':is(:root[data-geo],:root[data-geoc]) .fsbg.fsbg,.abgprev.abgprev[data-bg=formen]{background-image:var(--geo)!important;background-size:' + T + 'px ' + T + 'px!important;background-position:0 0!important;animation:none!important}' +
-    '.abgprev.abgprev[data-bg=formen]{min-height:210px;background-size:330px 330px!important}';
+    '.abgprev.abgprev[data-bg=formen]{min-height:210px;background-size:' + T + 'px ' + T + 'px!important}';
   document.head.appendChild(css);
   var tKey = '';
   function setTile() { var d = isDark(), k = d ? 'd' : 'l'; if (k === tKey) return; tKey = k; root.style.setProperty('--geo', tile(d)); }
@@ -48,15 +48,15 @@
   /* ---------- Canvas für die Seite ---------- */
   var cv = document.createElement('canvas'); cv.id = 'geoCv'; cv.setAttribute('aria-hidden', 'true'); body.insertBefore(cv, body.firstChild);
   var ctx = cv.getContext('2d'), W = 0, H = 0, S = [], last = 0, t0 = 0, dark = true, still = false, chk = 0, covered = false;
-  function make() { var k = Math.floor(Math.random() * F.length); return { x: Math.random(), y: Math.random(), r: R(18, 46), vx: R(-9, 9), vy: R(-9, 9), a: R(0, 6.28), va: R(-.22, .22), h: HUE[Math.floor(Math.random() * HUE.length)], k: k, n: next(k), t: R(-3, 2), hold: R(1.2, 2.6), dur: R(1.4, 2.4) }; }
+  function make() { var k = Math.floor(Math.random() * F.length); return { x: Math.random(), y: Math.random(), r: R(6, 17), vx: R(-9, 9), vy: R(-9, 9), a: R(0, 6.28), va: R(-.22, .22), h: HUE[Math.floor(Math.random() * HUE.length)], k: k, n: next(k), t: R(-3, 2), hold: R(1.2, 2.6), dur: R(1.4, 2.4) }; }
   function size() {
     var dpr = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); still = false;
-    var want = Math.max(12, Math.min(34, Math.round(W * H / 24000)));
+    var want = Math.max(50, Math.min(260, Math.round(W * H / 3600)));
     while (S.length < want) { var b = null, bd = -1; for (var i = 0; i < 12; i++) { var s = make(), d = S.reduce(function (m, q) { return Math.min(m, Math.hypot((q.x - s.x) * W, (q.y - s.y) * H)); }, 1e9); if (d > bd) { bd = d; b = s; } } S.push(b); } /* gut verteilt starten */
     S.length = want;
   }
   function draw(dt) {
-    ctx.clearRect(0, 0, W, H); ctx.lineJoin = 'round'; ctx.lineWidth = 2;
+    ctx.clearRect(0, 0, W, H); ctx.lineJoin = 'round'; ctx.lineWidth = 1.5;
     S.forEach(function (s) {
       s.t += dt; if (s.t >= s.hold + s.dur) { s.a += .5; /* Drehung aus der Verwandlung übernehmen, sonst springt die Form */ s.k = s.n; s.n = next(s.k); s.t = 0; s.hold = R(1.2, 2.6); s.dur = R(1.4, 2.4); }
       s.x += s.vx * dt / W; s.y += s.vy * dt / H; s.a += s.va * dt; s.h = (s.h + dt * 4) % 360;
