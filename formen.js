@@ -16,16 +16,18 @@
   var F = [poly(3), poly(4), poly(5), poly(6), star(5, .45), circle].map(function (a) { var k = Math.sqrt(2.2 / area(a)); return a.map(function (r) { return r * k; }); });
   var HUE = [265, 195, 325, 160, 45, 12];
   function R(a, b) { return a + Math.random() * (b - a); }
-  function next(k) { var n = Math.floor(Math.random() * (F.length - 1)); return n >= k ? n + 1 : n; }
+  var RUND = [2, 3, 5]; /* Fünfeck, Sechseck und Kreis sehen sich zu ähnlich – zwischen ihnen sähe die Verwandlung wie Stillstand aus */
+  function gut(a, b) { return a !== b && !(RUND.indexOf(a) >= 0 && RUND.indexOf(b) >= 0); }
+  function next(k, dann) { var l = F.map(function (x, i) { return i; }).filter(function (i) { return gut(k, i) && (dann == null || gut(i, dann)); }); return l[Math.floor(Math.random() * l.length)]; }
   function isDark() { try { var m = getComputedStyle(body).backgroundColor.match(/[\d.]+/g); return !m || (+m[0] + +m[1] + +m[2]) < 384; } catch (e) { return true; } }
 
   /* ---------- SVG-Kachel für Fenster und Vorschau ---------- */
   function tile(dark) {
     var o = '', spots = []; for (var y = 0; y < 7; y++) for (var x = 0; x < 7; x++) if ((x + y) % 2 === 0 || Math.random() < .5) spots.push([30 + x * 60 + R(-9, 9), 30 + y * 60 + R(-9, 9)]);
     spots.forEach(function (p, i) {
-      var r = R(6, 14), k = i % F.length, seq = [k]; while (seq.length < 3) seq.push(next(seq[seq.length - 1])); while (seq[2] === seq[0] || seq[2] === seq[1]) seq[2] = (seq[2] + 1) % F.length;
+      var r = R(6, 14), k = i % F.length, seq = [k]; while (seq.length < 3) seq.push(next(seq[seq.length - 1])); seq.push(next(seq[2], seq[0]));
       var pts = function (q) { return F[q].map(function (v, j) { var a = j * 2 * Math.PI / N - Math.PI / 2; return Math.round(Math.cos(a) * v * r * 10) / 10 + ',' + Math.round(Math.sin(a) * v * r * 10) / 10; }).join(' '); };
-      var vals = [], times = [], sp = [], n = seq.length; seq.concat(seq[0]).forEach(function (q, j) { vals.push(pts(q)); times.push((j / n).toFixed(3)); if (j < n) { vals.push(pts(q)); times.push((j / n + .45 / n).toFixed(3)); sp.push('0 0 1 1', '.5 0 .5 1'); } });
+      var vals = [], times = [], sp = [], n = seq.length; seq.concat(seq[0]).forEach(function (q, j) { vals.push(pts(q)); times.push((j / n).toFixed(3)); if (j < n) sp.push('.4 .25 .6 .75'); });
       var col = 'hsl(' + HUE[i % HUE.length] + ',' + (dark ? '85%,68%' : '70%,50%') + ')', dur = R(10, 16).toFixed(1), begin = -R(0, 14);
       o += "<g transform='translate(" + p[0].toFixed(0) + ' ' + p[1].toFixed(0) + ")'><polygon points='" + pts(k) + "' fill='" + col + "' fill-opacity='.15' stroke='" + col + "' stroke-opacity='.65' stroke-width='1.5' stroke-linejoin='round'>" +
         (calm ? '' : "<animate attributeName='points' dur='" + dur + "s' begin='" + begin.toFixed(1) + "s' repeatCount='indefinite' calcMode='spline' keyTimes='" + times.join(';') + "' keySplines='" + sp.join(';') + "' values='" + vals.join(';') + "'/>" +
@@ -48,7 +50,7 @@
   /* ---------- Canvas für die Seite ---------- */
   var cv = document.createElement('canvas'); cv.id = 'geoCv'; cv.setAttribute('aria-hidden', 'true'); body.insertBefore(cv, body.firstChild);
   var ctx = cv.getContext('2d'), W = 0, H = 0, S = [], last = 0, t0 = 0, dark = true, still = false, chk = 0, covered = false;
-  function make() { var k = Math.floor(Math.random() * F.length); return { x: Math.random(), y: Math.random(), r: R(6, 17), vx: R(-9, 9), vy: R(-9, 9), a: R(0, 6.28), va: R(-.22, .22), h: HUE[Math.floor(Math.random() * HUE.length)], k: k, n: next(k), t: R(-3, 2), hold: R(1.2, 2.6), dur: R(1.4, 2.4) }; }
+  function make() { var k = Math.floor(Math.random() * F.length); return { x: Math.random(), y: Math.random(), r: R(6, 17), vx: R(-9, 9), vy: R(-9, 9), a: R(0, 6.28), va: R(-.22, .22), h: HUE[Math.floor(Math.random() * HUE.length)], k: k, n: next(k), t: R(0, 2), dur: R(2, 3.6) }; }
   function size() {
     var dpr = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); still = false;
     var want = Math.max(50, Math.min(260, Math.round(W * H / 3600)));
@@ -58,10 +60,10 @@
   function draw(dt) {
     ctx.clearRect(0, 0, W, H); ctx.lineJoin = 'round'; ctx.lineWidth = 1.5;
     S.forEach(function (s) {
-      s.t += dt; if (s.t >= s.hold + s.dur) { s.a += .5; /* Drehung aus der Verwandlung übernehmen, sonst springt die Form */ s.k = s.n; s.n = next(s.k); s.t = 0; s.hold = R(1.2, 2.6); s.dur = R(1.4, 2.4); }
+      s.t += dt; if (s.t >= s.dur) { s.a += .5; /* Drehung aus der Verwandlung übernehmen, sonst springt die Form */ s.k = s.n; s.n = next(s.k); s.t = 0; s.dur = R(2, 3.6); }
       s.x += s.vx * dt / W; s.y += s.vy * dt / H; s.a += s.va * dt; s.h = (s.h + dt * 4) % 360;
       var m = s.r * 1.8, mx = m / W, my = m / H; if (s.x < -mx) s.x = 1 + mx; else if (s.x > 1 + mx) s.x = -mx; if (s.y < -my) s.y = 1 + my; else if (s.y > 1 + my) s.y = -my;
-      var p = Math.max(0, Math.min(1, (s.t - s.hold) / s.dur)); p = p * p * p * (p * (p * 6 - 15) + 10);
+      var p = Math.max(0, Math.min(1, s.t / s.dur)); p = .6 * p + .4 * p * p * (3 - 2 * p); /* ohne Pause: auch am Anfang und Ende in Bewegung */
       var A = F[s.k], B = F[s.n], r = s.r * (1 + .12 * Math.sin(p * Math.PI)), ang = s.a + p * .5;
       ctx.beginPath();
       for (var i = 0; i < N; i++) { var v = (A[i] + (B[i] - A[i]) * p) * r, w = ang + i * 2 * Math.PI / N - Math.PI / 2, X = s.x * W + Math.cos(w) * v, Y = s.y * H + Math.sin(w) * v; if (i) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); }
