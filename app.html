@@ -2032,6 +2032,11 @@ const cbgList = () => (Array.isArray(theme.cbg) ? theme.cbg : []).map(cleanCbg).
 const cbgOk = k => /^c-/.test(k || '') && cbgList().some(c => 'c-' + c.id === k);
 function cbgStyles() { let st = document.getElementById('cbgStyle'); if (!st) { st = document.createElement('style'); st.id = 'cbgStyle'; document.head.appendChild(st); } st.textContent = cbgList().map(cbgCss).join('\n'); }
 async function cbgWish(text) {
+  if (window.claude && window.claude.web) { /* Web-Version: Mini-KI ohne Internet */
+    const r = window.CBG_MINI ? window.CBG_MINI(text, curMode()) : null, w = r && cleanCbg(Object.assign({}, r, { id: null, wish: text }));
+    if (!w) throw { code: 'mini' };
+    return w;
+  }
   const sample = window.claude && typeof claude.use === 'function' ? await claude.use('sample') : null;
   if (!sample) throw { code: 'nosample' };
   const prompt = 'Ein Schüler (Klasse 9) wünscht sich für seine Lern-App einen eigenen Hintergrund und eine Hauptfarbe. Sein Wunsch:\n<wunsch>\n' + text + '\n</wunsch>\n' +
@@ -2100,10 +2105,10 @@ function openSettings() {
       Object.entries(BGS).map(([k, n]) => '<button type="button" data-bgk="' + k + '" aria-pressed="' + (s.bg === k) + '">' + n + '</button>').join('') +
       ABG.map(([k, n], i) => i < u ? '<button type="button" data-bgk="' + k + '" aria-pressed="' + (s.bg === k) + '">' + n + '</button>' : '<button type="button" class="lock" data-lock="' + k + '" data-ln="' + n + '" data-lw="' + (i + 1) + '" aria-pressed="false" title="Noch gesperrt – antippen zum Ausprobieren">🔒 ' + n + ' <small>' + (i + 1) + '. Woche</small></button>').join('') + '</div><div class="abgprev" id="abgPrev" hidden></div>'; })() +
     (() => { const u = abgUn(), cl2 = cbgList(); let h = '<h4>Eigene Wünsche ' + (u >= 10 ? '✨' : '🔒') + '</h4>';
-      /* Web-Version: keine KI – eigene Wünsche gibt es nur in der Claude-App; schon erstellte bleiben auswählbar */
-      if ((window.claude && window.claude.web)) return cl2.length ? h + '<div class="sw" style="margin-bottom:10px">' + cl2.map(c => '<button type="button" data-bgk="c-' + c.id + '" aria-pressed="' + (s.bg === 'c-' + c.id) + '">' + esc(c.name) + '</button>').join('') + '</div>' : '';
-      if (u < 10) return h + '<p class="abginfo">Ab der 10. Woche (wenn alle animierten Hintergründe frei sind) kannst du dir hier eigene Hintergründe und Hauptfarben wünschen. Die KI baut sie dann für dich. Noch ' + (10 - u) + (10 - u === 1 ? ' Woche.' : ' Wochen.') + '</p>';
-      return h + '<p class="abginfo">Beschreib, wie dein Hintergrund und deine Hauptfarbe aussehen sollen, zum Beispiel „Nachthimmel mit lila Polarlicht und Sternen, Hauptfarbe türkis“. Die KI baut ihn, danach kannst du ihn hier jederzeit wieder auswählen.</p>' +
+      /* Web-Version: statt der KI baut die Mini-KI (mini-bg.js) den Hintergrund */
+      const web = !!(window.claude && window.claude.web);
+      if (u < 10) return h + '<p class="abginfo">Ab der 10. Woche (wenn alle animierten Hintergründe frei sind) kannst du dir hier eigene Hintergründe und Hauptfarben wünschen. ' + (web ? 'Die Mini-KI' : 'Die KI') + ' baut sie dann für dich. Noch ' + (10 - u) + (10 - u === 1 ? ' Woche.' : ' Wochen.') + '</p>' + (cl2.length ? '<div class="sw" style="margin-bottom:10px">' + cl2.map(c => '<button type="button" data-bgk="c-' + c.id + '" aria-pressed="' + (s.bg === 'c-' + c.id) + '">' + esc(c.name) + '</button>').join('') + '</div>' : '');
+      return h + '<p class="abginfo">Beschreib, wie dein Hintergrund und deine Hauptfarbe aussehen sollen, zum Beispiel „Nachthimmel mit lila Polarlicht und Sternen, Hauptfarbe türkis“. ' + (web ? 'Die Mini-KI versteht Farben, Motive (Meer, Wald, Feuer, Winter, Weltraum …), Muster und Bewegung. Sie' : 'Die KI') + ' baut ihn, danach kannst du ihn hier jederzeit wieder auswählen.</p>' +
         (cl2.length ? '<div class="sw" style="margin-bottom:10px">' + cl2.map(c => '<button type="button" data-bgk="c-' + c.id + '" aria-pressed="' + (s.bg === 'c-' + c.id) + '">' + esc(c.name) + '<span class="cdel" data-cdel="' + c.id + '" role="button" aria-label="Löschen">×</span></button>').join('') + '</div>' : '') +
         '<div class="cwish"><textarea id="cwishT" maxlength="300" placeholder="Dein Wunsch …"></textarea><div class="row"><button class="btn" type="button" data-cgo>✨ Hintergrund erstellen lassen</button></div><p class="cmsg" id="cwishM" aria-live="polite"></p></div>'; })() +
     '</details>' + cfOpen('k', 'Karten', 'var(--card)', 'Farbe und Animationen') +
@@ -2136,7 +2141,7 @@ function openSettings() {
       const ta = modal.querySelector('#cwishT'), msg = modal.querySelector('#cwishM'), t = ta ? ta.value.trim() : '';
       if (abgUn() < 10 || cgo.disabled) return;
       if (t.length < 3) { msg.className = 'cmsg err'; msg.textContent = 'Schreib zuerst, was du dir wünschst.'; return; }
-      cgo.disabled = true; cgo.textContent = 'Die KI baut deinen Hintergrund …'; msg.className = 'cmsg'; msg.textContent = 'Das dauert meist 10 bis 30 Sekunden.';
+      cgo.disabled = true; cgo.textContent = 'Die KI baut deinen Hintergrund …'; msg.className = 'cmsg'; msg.textContent = window.claude && window.claude.web ? '' : 'Das dauert meist 10 bis 30 Sekunden.';
       cbgWish(t).then(c => {
         theme.cbg = [c].concat(cbgList()).slice(0, 8);
         const mm = curMode(); theme[mm] = { ...DEF, ...(theme[mm] || {}) }; theme[mm].bg = 'c-' + c.id;
@@ -2145,7 +2150,7 @@ function openSettings() {
         saveTheme(); applyTheme(); if (!modal.hidden) { openSettings(); const m2 = modal.querySelector('#cwishM'); if (m2) m2.textContent = '„' + c.name + '“ ist jetzt an. Gefällt er dir nicht, wünsch dir einfach einen neuen oder wähle oben einen anderen.'; }
       }).catch(e => {
         cgo.disabled = false; cgo.textContent = '✨ Hintergrund erstellen lassen'; msg.className = 'cmsg err';
-        msg.textContent = e && e.code === 'nosample' ? 'Das geht nur in der Claude-App.' : e && e.code === 'not_granted' ? 'Die KI ist nicht freigegeben. Erlaube sie, wenn die Claude-App fragt.' : e && e.code === 'rate_limited' ? 'Gerade zu viele Anfragen, versuch es in ein paar Minuten nochmal.' : 'Das hat nicht geklappt. Versuch es nochmal oder beschreib es etwas anders.';
+        msg.textContent = e && e.code === 'mini' ? 'Das hat die Mini-KI nicht verstanden. Nenn eine Farbe, ein Motiv oder ein Muster, zum Beispiel „blaues Meer mit Wellen“ oder „Feuer mit Punkten“.' : e && e.code === 'nosample' ? 'Das geht nur in der Claude-App.' : e && e.code === 'not_granted' ? 'Die KI ist nicht freigegeben. Erlaube sie, wenn die Claude-App fragt.' : e && e.code === 'rate_limited' ? 'Gerade zu viele Anfragen, versuch es in ein paar Minuten nochmal.' : 'Das hat nicht geklappt. Versuch es nochmal oder beschreib es etwas anders.';
       });
       return;
     }
@@ -4833,7 +4838,7 @@ run();})();
 <script src="lernkurve.js?v=202612161500"></script>
 <script src="abo.js?v=202612071019"></script>
 <script src="anleitung.js?v=202612071019"></script>
-<script src="latd.js?v=202612161900"></script><script src="latue.js?v=202612151200"></script><script src="zeit.js?v=202612071019"></script><script src="rbg.js?v=202612170800"></script>
+<script src="latd.js?v=202612161900"></script><script src="latue.js?v=202612151200"></script><script src="zeit.js?v=202612071019"></script><script src="rbg.js?v=202612170800"></script><script src="mini-bg.js?v=202612170900"></script>
 <script>
 /* Sternenhimmel: bunte Sterne in der eigenen Hauptfarbe (und Nachbartönen), als zufällige Sternfelder erzeugt */
 (function () {
