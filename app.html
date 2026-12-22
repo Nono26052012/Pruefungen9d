@@ -2620,19 +2620,19 @@ new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)if(ms[i].addedNode
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !ov.hidden) hide(); });
   var last = 0;
   /* Aktivität zählt nur in einer Übung: Tippen, Scrollen usw. auf der Startseite oder in Menüs halten die Lernzeit nicht am Laufen */
-  var LSEL = '#modal,#pt,#ki,#pse,#lx';
+  var LSEL = '#modal,#pt,#ki,#pse,#lx,#taktik';
   ['pointerdown', 'keydown', 'input', 'wheel', 'touchmove', 'scroll'].forEach(function (t) { document.addEventListener(t, function (e) { var tg = e.target; if (t === 'keydown' || (tg && tg.closest && tg.closest(LSEL))) last = Date.now(); }, { passive: true, capture: true }); });
   window.addEventListener('blur', function () { last = 0; }); document.addEventListener('visibilitychange', function () { if (document.visibilityState !== 'visible') last = 0; });
   function shown(e) { return !!(e && !e.hidden && e.childElementCount && getComputedStyle(e).display !== 'none'); }
   function vis(id) { return shown(document.getElementById(id)); }
   /* Spielen zählt nicht als Lernen: Schach offen, Spiele-Tab aktiv oder Aufgabe nur während eines Spiels geparkt */
-  function playing() { var sel = document.querySelector('.mainnav [aria-selected=true]'); return vis('chess') || vis('taktik') || !!(sel && (sel.dataset.main === 'games' || sel.dataset.main === 'chess')); }
+  function playing() { var sel = document.querySelector('.mainnav [aria-selected=true]'); return vis('chess') || !!(sel && (sel.dataset.main === 'games' || sel.dataset.main === 'chess')); }
   function learning() {
     if (playing()) return false;
     var m = document.getElementById('modal');
     /* im Fenster nur, wenn dort wirklich geübt wird (Frage, Karteikarte, Antwortfeld, Zeichenfläche, Lerneinheit) – nicht bei Lernplan, Noten, Kalender, Einstellungen … */
     if (shown(m) && !m.querySelector('.wk-sheet, .set, .tt, .mg, .wk') && m.querySelector('.qq, .flash, .ans, .pad, .learn, .modelans, .vform, .chk')) return true;
-    return ['pt', 'ki', 'pse', 'lx'].some(vis);
+    return ['pt', 'ki', 'pse', 'lx', 'taktik'].some(vis);
   }
   function toast(t) { var d = document.createElement('div'); d.className = 'stoast'; d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 4500); }
   setInterval(function () {
@@ -2957,7 +2957,7 @@ new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)if(ms[i].addedNode
   function lpAct() {
     var vis = function (id) { var e = document.getElementById(id); return e && !e.hidden && e.childElementCount && getComputedStyle(e).display !== 'none'; };
     var ch = document.getElementById('chess'); if (ch && !ch.hidden) return 'macht gerade Pause (Schach)';
-    var tk = document.getElementById('taktik'); if (tk && !tk.hidden) return 'macht gerade Pause (Schach-Taktik)';
+    var tk = document.getElementById('taktik'); if (tk && !tk.hidden) return 'lernt gerade: Schach-Taktik';
     var sel = document.querySelector('.mainnav [aria-selected=true]'); if (sel && sel.dataset.main === 'games') return 'macht gerade Pause (Spiele)'; if (sel && sel.dataset.main === 'chess') return 'macht gerade Pause (Schach)';
     if (vis('modal')) { var h = document.querySelector('#modal .top h3'); var t = h ? h.textContent.replace(/\s*·\s*\d+\/\d+\s*$/, '').trim() : ''; if (t && !/Einstellungen|Kalender|Stundenplan/.test(t)) return 'lernt gerade: ' + t; }
     if (vis('pt')) return 'macht gerade einen Test'; if (vis('ki')) return 'fragt gerade die KI'; if (vis('pse')) return 'lernt gerade Periodensystem';
@@ -4857,7 +4857,7 @@ run();})();
 </script>
 
 
-<script src="schach.js?v=202612220900"></script><script src="taktik.js?v=202612220900"></script><script src="vertretung.js?v=202612071019"></script><script src="umzug.js?v=202612151910"></script>
+<script src="schach.js?v=202612220900"></script><script src="taktik.js?v=202612221000"></script><script src="vertretung.js?v=202612071019"></script><script src="umzug.js?v=202612151910"></script>
 <script src="stoff.js?v=202612071019"></script>
 <script src="lernkurve.js?v=202612161500"></script>
 <script src="abo.js?v=202612071019"></script>

@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var nav = document.querySelector('.mainnav'); if (!nav || !window.SCHACH) return;
-  var S = window.SCHACH, eng = S.eng, FILES = 'abcdefgh', KEY = 'taktik-v1', STEP = 50, PER_COIN = 5;
+  var S = window.SCHACH, eng = S.eng, FILES = 'abcdefgh', KEY = 'taktik-v1', STEP = 50;
 
   /* ---------- Reiter und Bereich ---------- */
   var nb = document.createElement('button'); nb.setAttribute('role', 'tab'); nb.dataset.main = 'chess'; nb.setAttribute('aria-selected', 'false'); nb.textContent = 'Schach';
@@ -94,7 +94,7 @@
       '<p class="meta" style="margin:8px 0 0">Nur der Benutzername wird gebraucht, kein Passwort. Die Wertung kommt aus der öffentlichen Chess.com-Schnittstelle.</p></div>';
     var tk = has ? '<div class="tkbox"><h3>🧩 Taktik-Pfad</h3><div class="row2"><div><span class="big">' + Math.round(D.tr) + '</span><small>Taktik-Elo</small></div><div><b>' + Math.round(Math.max(D.best || 0, D.tr)) + '</b><small>Bestwert</small></div><div><b>' + (D.n | 0) + '</b><small>Aufgaben</small></div>' + (last.length ? '<div><b>' + ok + '/' + last.length + '</b><small>zuletzt richtig</small></div>' : '') + '</div>' +
       pathHtml() + '<div class="gbtns"><button class="btn main" style="margin:0;width:auto" data-tk="go">Taktik-Aufgaben lösen</button><button class="sm" data-tk="restart">Pfad neu ab ' + D.elo + ' starten</button></div>' +
-      '<p class="meta" style="margin:10px 0 0">Die Aufgaben sind etwas schwerer als deine Taktik-Elo. Richtig gelöst: Elo steigt, falsch oder Lösung angeschaut: Elo sinkt. Alle 50 Elo erreichst du eine neue Stufe. ' + PER_COIN + ' Aufgaben kosten 🪙 1. Aufgaben kommen von Lichess (Internet nötig).</p></div>'
+      '<p class="meta" style="margin:10px 0 0">Die Aufgaben sind etwas schwerer als deine Taktik-Elo. Richtig gelöst: Elo steigt, falsch oder Lösung angeschaut: Elo sinkt. Alle 50 Elo erreichst du eine neue Stufe. Taktik zählt als Lernzeit: jede gelöste Aufgabe bringt Punkte, jede neue Stufe 10 Extra-Punkte. Aufgaben kommen von Lichess (Internet nötig).</p></div>'
       : '<div class="tkbox"><h3>🧩 Taktik-Pfad</h3><p class="meta" style="margin:0">Trag oben deine Elo ein oder hol sie von Chess.com, dann bekommst du Taktik-Aufgaben passend zu deiner Stärke und einen Pfad in 50-Elo-Schritten.</p></div>';
     var keep = document.activeElement && T.contains(document.activeElement) ? document.activeElement.id : null;
     T.innerHTML = '<h2>Schach</h2>' + (gh ? '<div id="ghBar">' + gh + '</div>' : '') + elo + tk + '<div class="chcards"></div>';
@@ -179,13 +179,7 @@
     if (D.tr == null) return toast('Trag zuerst deine Elo ein.');
     ov.hidden = false; document.body.style.overflow = 'hidden'; nextPuzzle();
   }
-  function paid() {
-    if ((D.left | 0) > 0) return true;
-    if (!window.GH || GH.credits() < 1) return false;
-    GH.spend(); D.left = PER_COIN; save(); return true;
-  }
   function nextPuzzle() {
-    if (!paid()) { win.innerHTML = head() + '<div class="tw"><p class="msg bad">Kein Guthaben mehr. 🪙 1 gibt es für 10 Minuten Lernen – dann geht es mit ' + PER_COIN + ' neuen Aufgaben weiter.</p><div class="cb"><button class="btn main" data-x="close">Zurück</button></div></div>'; return; }
     if (Q.length) { var pz = Q.shift(); start(pz); if (Q.length < 1) fill(); return; }
     win.innerHTML = head() + '<div class="tw"><p class="msg">Aufgabe wird geladen …</p></div>';
     fill(function (err) {
@@ -195,7 +189,7 @@
     });
   }
   function start(pz) {
-    D.left = Math.max(0, (D.left | 0) - 1); D.seen = (D.seen || []).concat(pz.id).slice(-400); save();
+    D.seen = (D.seen || []).concat(pz.id).slice(-400); save();
     P = { pz: pz, st: pz.st, k: 0, sel: null, lm: pz.lm, state: 'play', flip: pz.me === 'b', hint: false, msg: (pz.me === 'w' ? 'Weiß' : 'Schwarz') + ' am Zug – finde den besten Zug!' };
     render();
   }
@@ -211,7 +205,7 @@
       h += '<div class="' + cls + '" data-sq="' + i + '">' + (p !== '.' ? S.piece(p) : '') + (rr === 7 ? '<span class="co f">' + FILES[c] + '</span>' : '') + (cc === 0 ? '<span class="co r">' + (8 - r) + '</span>' : '') + '</div>';
     }
     var btns = P.state === 'play' ? '<button class="btn" data-x="hint"' + (P.hint ? ' disabled' : '') + '>💡 Tipp</button><button class="btn" data-x="show">Lösung zeigen</button>' : '<button class="btn main" data-x="next">Nächste Aufgabe →</button><a class="btn" style="text-decoration:none" href="https://lichess.org/training/' + encodeURIComponent(P.pz.id) + '" target="_blank" rel="noopener">Auf Lichess ansehen</a>';
-    win.innerHTML = head() + '<div class="tw"><div class="info"><span>Aufgabe <b>' + P.pz.r + '</b></span><span>·</span><span>Deine Taktik-Elo <b>' + Math.round(D.tr) + '</b></span><span class="meta" style="margin:0 0 0 auto">noch ' + (D.left | 0) + ' bezahlt</span></div>' +
+    win.innerHTML = head() + '<div class="tw"><div class="info"><span>Aufgabe <b>' + P.pz.r + '</b></span><span>·</span><span>Deine Taktik-Elo <b>' + Math.round(D.tr) + '</b></span></div>' +
       '<div class="bd">' + h + '</div><p class="msg' + (P.state === 'ok' ? ' ok' : P.state === 'fail' ? ' bad' : '') + '">' + esc(P.msg) + '</p><div class="cb">' + btns + '<button class="btn" data-x="flip">⇅ Drehen</button></div></div>' +
       (P.promo ? '<div class="pp"><div>' + P.promo.map(function (m) { return '<button data-pr="' + m.pr + '" aria-label="' + m.pr + '">' + S.piece(m.pr) + '</button>'; }).join('') + '</div></div>' : '');
   }
@@ -221,7 +215,9 @@
     D.tr = Math.max(100, Math.min(3200, D.tr + K * ((ok ? 1 : 0) - exp))); D.best = Math.max(D.best || 0, D.tr); D.n = (D.n | 0) + 1;
     D.hist = (D.hist || []).concat({ id: P.pz.id, r: P.pz.r, ok: ok ? 1 : 0, d: Date.now() }).slice(-100); save();
     var diff = Math.round(D.tr - before), nowDone = Math.floor((D.best - D.start) / STEP);
-    if (nowDone > beforeDone) setTimeout(function () { toast('🎉 Stufe ' + (D.start + nowDone * STEP) + ' geschafft! Nächstes Ziel: ' + (D.start + (nowDone + 1) * STEP)); }, 400);
+    /* Punkte wie bei anderen Übungen: gelöste Aufgabe 2 (deutlich schwerere 3), neue Stufe einmalig 10 – jede Aufgabe/Stufe nur einmal */
+    if (ok && window.PTS && PTS.award) { try { PTS.award('taktik:' + P.pz.id, P.pz.r >= before + 100 ? 3 : 2, 1, 'Schach'); } catch (e) {} }
+    if (nowDone > beforeDone) setTimeout(function () { var v = D.start + nowDone * STEP; if (window.PTS && PTS.award) { try { PTS.award('taktik-stufe:' + v, 10, 1, 'Schach'); } catch (e) {} } toast('🎉 Stufe ' + v + ' geschafft! Nächstes Ziel: ' + (v + STEP)); }, 400);
     return (diff >= 0 ? '+' : '') + diff;
   }
   function play(m) {
