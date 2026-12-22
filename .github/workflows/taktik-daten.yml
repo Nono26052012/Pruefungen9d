@@ -1,0 +1,19 @@
+name: Taktik-Aufgaben aus der Lichess-Sammlung holen
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  holen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y zstd
+      - run: set +o pipefail; curl -sL https://database.lichess.org/lichess_db_puzzle.csv.zst | zstdcat | python3 tools/taktik-auswahl.py
+      - run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git checkout -B taktik-daten
+          git add -f taktik-aufgaben.json
+          git commit -m "Taktik-Aufgaben aus der Lichess-Sammlung (CC0)"
+          git push -f origin taktik-daten
