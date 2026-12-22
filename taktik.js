@@ -57,14 +57,14 @@
   function ccFetch(name) {
     name = String(name || '').trim();
     if (!/^[A-Za-z0-9_-]{2,30}$/.test(name)) { CC = { err: 'Bitte einen gültigen Chess.com-Benutzernamen eingeben.' }; return paint(); }
-    ccBusy = true; CC = null; paint();
+    D.cc = name; save(); ccBusy = true; CC = null; paint();
     fetch('https://api.chess.com/pub/player/' + encodeURIComponent(name.toLowerCase()) + '/stats').then(function (r) {
       if (r.status === 404) throw new Error('nf'); if (!r.ok) throw new Error('http'); return r.json();
     }).then(function (j) {
       var g = function (k) { return j && j[k] && j[k].last && +j[k].last.rating || null; };
       CC = { name: name, rapid: g('chess_rapid'), blitz: g('chess_blitz'), bullet: g('chess_bullet'), daily: g('chess_daily'), tactics: j && j.tactics && j.tactics.highest && +j.tactics.highest.rating || null };
       D.cc = name; save();
-    }).catch(function (e) { CC = { err: e && e.message === 'nf' ? 'Diesen Namen gibt es auf Chess.com nicht.' : 'Chess.com ist gerade nicht erreichbar. Du kannst deine Elo auch von Hand eintragen.' }; })
+    }).catch(function (e) { CC = { err: e && e.message === 'nf' ? 'Diesen Namen gibt es auf Chess.com nicht.' : 'Chess.com ist von diesem Gerät oder Netz aus nicht erreichbar (zum Beispiel wegen eines Schul-Filters). Trag deine Elo einfach oben von Hand ein.' }; })
       .then(function () { ccBusy = false; paint(); });
   }
   var CCN = { rapid: 'Rapid', blitz: 'Blitz', bullet: 'Bullet', daily: 'Täglich', tactics: 'Taktik (Bestwert)' };
@@ -94,7 +94,7 @@
       '<p class="meta" style="margin:8px 0 0">Nur der Benutzername wird gebraucht, kein Passwort. Die Wertung kommt aus der öffentlichen Chess.com-Schnittstelle.</p></div>';
     var tk = has ? '<div class="tkbox"><h3>🧩 Taktik-Pfad</h3><div class="row2"><div><span class="big">' + Math.round(D.tr) + '</span><small>Taktik-Elo</small></div><div><b>' + Math.round(Math.max(D.best || 0, D.tr)) + '</b><small>Bestwert</small></div><div><b>' + (D.n | 0) + '</b><small>Aufgaben</small></div>' + (last.length ? '<div><b>' + ok + '/' + last.length + '</b><small>zuletzt richtig</small></div>' : '') + '</div>' +
       pathHtml() + '<div class="gbtns"><button class="btn main" style="margin:0;width:auto" data-tk="go">Taktik-Aufgaben lösen</button><button class="sm" data-tk="restart">Pfad neu ab ' + D.elo + ' starten</button></div>' +
-      '<p class="meta" style="margin:10px 0 0">Die Aufgaben sind etwas schwerer als deine Taktik-Elo. Richtig gelöst: Elo steigt, falsch oder Lösung angeschaut: Elo sinkt. Alle 50 Elo erreichst du eine neue Stufe. Taktik zählt als Lernzeit: jede gelöste Aufgabe bringt Punkte, jede neue Stufe 10 Extra-Punkte. Aufgaben kommen von Lichess (Internet nötig).</p></div>'
+      '<p class="meta" style="margin:10px 0 0">Die Aufgaben sind etwas schwerer als deine Taktik-Elo. Richtig gelöst: Elo steigt, falsch oder Lösung angeschaut: Elo sinkt. Alle 50 Elo erreichst du eine neue Stufe. Taktik zählt als Lernzeit: jede gelöste Aufgabe bringt Punkte, jede neue Stufe 10 Extra-Punkte. Aufgaben stammen aus der freien Lichess-Sammlung.</p></div>'
       : '<div class="tkbox"><h3>🧩 Taktik-Pfad</h3><p class="meta" style="margin:0">Trag oben deine Elo ein oder hol sie von Chess.com, dann bekommst du Taktik-Aufgaben passend zu deiner Stärke und einen Pfad in 50-Elo-Schritten.</p></div>';
     var keep = document.activeElement && T.contains(document.activeElement) ? document.activeElement.id : null;
     T.innerHTML = '<h2>Schach</h2>' + (gh ? '<div id="ghBar">' + gh + '</div>' : '') + elo + tk + '<div class="chcards"></div>';
@@ -133,6 +133,28 @@
     var c = ms.filter(function (m) { return m.p.toLowerCase() === pc && m.t === to && (!x[2] || S.sqName(m.f)[0] === x[2]) && (!x[3] || S.sqName(m.f)[1] === x[3]) && (!x[5] ? !m.pr : m.pr && m.pr.toLowerCase() === x[5].toLowerCase()); });
     return c[0] || null;
   }
+  function fenPos(fen) {
+    var f = String(fen).split(' '), b = emptyPos(), rows = (f[0] || '').split('/'); if (rows.length !== 8) return null;
+    for (var r = 0; r < 8; r++) { var c = 0; for (var k = 0; k < rows[r].length; k++) { var ch = rows[r][k]; if (/\d/.test(ch)) c += +ch; else { if (c > 7) return null; b[21 + r * 10 + c] = ch; c++; } } }
+    return { b: b, turn: f[1] === 'b' ? 'b' : 'w', cs: f[2] && f[2] !== '-' ? f[2] : '', ep: f[3] && f[3] !== '-' ? sqIdx(f[3]) : -1, half: +f[4] || 0 };
+  }
+  /* Aufgabe aus der mitgelieferten Sammlung: [id, FEN vor dem Gegnerzug, Züge (erster = Gegnerzug), Rating] */
+  function buildLocal(a) {
+    var st = fenPos(a[1]), mv = String(a[2]).split(' '); if (!st || mv.length < 2) return null;
+    var m0 = uciMove(st, mv[0]); if (!m0) return null; var st2 = eng.apply(st, m0); if (!uciMove(st2, mv[1])) return null;
+    return { id: String(a[0]), r: +a[3] || 1500, sol: mv.slice(1), st: st2, prev: st, lm: m0, me: st2.turn, themes: [] };
+  }
+  var LOCAL = null, localTried = false;
+  function loadLocal(cb) {
+    if (localTried) return cb(); localTried = true;
+    fetch('taktik-aufgaben.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { if (Array.isArray(j) && j.length) LOCAL = j; }).catch(function () {}).then(cb);
+  }
+  function pickLocal(tg) {
+    var c = LOCAL.filter(function (a) { return Math.abs(a[3] - tg) <= 75 && !seen(String(a[0])) && !Q.some(function (q) { return q.id === String(a[0]); }); });
+    if (!c.length) c = LOCAL.filter(function (a) { return !Q.some(function (q) { return q.id === String(a[0]); }); }).sort(function (x, y) { return Math.abs(x[3] - tg) - Math.abs(y[3] - tg); }).slice(0, 30);
+    for (var t = 0; t < 10 && c.length; t++) { var i = Math.floor(Math.random() * c.length), pz = buildLocal(c[i]); if (pz) return pz; c.splice(i, 1); }
+    return null;
+  }
   function uciMove(st, u) { return eng.status(st).moves.find(function (m) { return uci(m) === u; }) || null; }
   function build(j) {
     var g = j && j.game, p = j && j.puzzle; if (!g || !p || typeof g.pgn !== 'string' || !Array.isArray(p.solution) || !p.solution.length) return null;
@@ -154,7 +176,10 @@
   var Q = [], filling = false;
   function seen(id) { return (D.seen || []).indexOf(id) >= 0; }
   function fill(cb) {
-    if (filling) return; filling = true;
+    if (filling) return;
+    if (!localTried) { filling = true; return loadLocal(function () { filling = false; fill(cb); }); }
+    if (LOCAL) { var lp = pickLocal(target()); if (lp) { Q.push(lp); return cb && cb(); } }
+    filling = true;
     var tg = target(), tries = 0, bestOff = null;
     (function next() {
       tries++;
