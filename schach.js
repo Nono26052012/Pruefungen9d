@@ -523,7 +523,7 @@
 
   /* Karte im Spiele-Bereich */
   function card() {
-    var host = document.querySelector('#games .gcards'); if (!host || host.querySelector('.chess-card')) return;
+    var host = document.querySelector('#schachTab .chcards'); if (!host || host.querySelector('.chess-card')) return;
     var d = document.createElement('div'); d.className = 'gc chess-card';
     d.innerHTML = '<h3>♞' + VS + ' Schach</h3><p class="meta">Gegen Bots von 200 bis 3200 Elo – vom Anfänger bis zur Maschine. Siege bringen Punkte für die Rangliste.</p><div class="gbtns"><button class="btn main" style="margin:0;width:auto" data-chess>' + (G && !G.over ? 'Partie fortsetzen' : 'Spielen') + '</button></div>';
     host.appendChild(d);
@@ -670,5 +670,5 @@
     (list || []).forEach(function (u) { var m = eng.status(G.st).moves.find(function (x) { return uci(x) === u; }); if (m) doMove(m); });
     if (!ov.hidden) render();
   }
-  window.SCHACH = { open: openMenu, eng: eng, friend: friend, friendSync: friendSync, show: function () { if (G) render(); }, snap: snap, mini: mini, friendUci: friendUci, friendLoad: friendLoad };
+  window.SCHACH = { open: openMenu, eng: eng, piece: pieceSvg, sqName: sqName, friend: friend, friendSync: friendSync, show: function () { if (G) render(); }, snap: snap, mini: mini, friendUci: friendUci, friendLoad: friendLoad };
 })();
