@@ -32,7 +32,7 @@
   function sameCore(a, b) { if (!a.length || a.length !== b.length) return false; return a.every(function (w) { return b.some(function (x) { return wEq(w, x); }); }) && b.every(function (w) { return a.some(function (x) { return wEq(w, x); }); }); }
   function check(inp, ans) {
     var u = vN(clean(inp)); if (!u) return false;
-    var raw = clean(ans), sp = function (t) { return t.split(/[,;/]|\boder\b/); }, par = (raw.match(/\(([^)]*)\)/g) || []).map(function (x) { return x.slice(1, -1); });
+    var raw = clean(ans), sp = function (t) { return t.split(/[,;/?!]|\boder\b/); }, par = (raw.match(/\(([^)]*)\)/g) || []).map(function (x) { return x.slice(1, -1); });
     var alts = sp(raw).concat(sp(raw.replace(/\([^)]*\)/g, ' ')), sp(raw.replace(/[()]/g, '')), par, [raw]).map(function (a) { return a.trim(); }).filter(Boolean);
     var parts = String(inp).split(/\s*(?:,|;|\/|\bund\b)\s*/).map(function (x) { return vN(clean(x)); }).filter(Boolean); /* mehrere Bedeutungen eingetippt: eine richtige reicht */
     return [u].concat(parts).some(function (x) { var cx = core(x);
