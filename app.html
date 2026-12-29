@@ -3718,6 +3718,7 @@ new MutationObserver(later).observe(b,{childList:true,subtree:true});
 new MutationObserver(later).observe(b,{attributes:true,attributeFilter:['data-bg']});
 run();})();
 </script>
+<script src="rounds.js?v=202612291800"></script>
 <script src="noten.js?v=202612071019"></script>
 <script src="test.js?v=202612161500"></script>
 <script src="mini-ki.js?v=202612101800"></script><script src="wdh.js?v=202612101800"></script>
@@ -4330,7 +4331,7 @@ run();})();
     if (setupG && GINFO[setupG]) { var so = gameSaved(); G.innerHTML = setupHtml(setupG); if (so && so.k === setupG) { var hd = G.querySelector('h2, h3'); var nb = document.createElement('div'); nb.className = 'online gsave'; nb.innerHTML = '<b>Du hast hier noch ein Spiel offen</b><span class="meta"> · ' + gsInfo(so) + ' – ein neues Spiel ersetzt es.</span><div class="gbtns" style="margin-top:8px"><button class="btn main" style="margin:0;width:auto" data-gresume>Weiterspielen</button></div>'; if (hd && hd.parentNode) hd.parentNode.insertBefore(nb, hd.nextSibling); else G.prepend(nb); } return; }
     var sv = gameSaved();
     G.innerHTML = '<h2>Spiele</h2>' + '<div id="ghBar">' + (window.GH ? GH.html() : '') + '</div>' + (sv && ['wd', 'sd', 'c4', 'sv'].indexOf(sv.k) < 0 ? '<div class="online gsave"><b>' + esc(GN[sv.k] || 'Spiel') + ' ist noch offen</b><span class="meta"> · ' + gsInfo(sv) + '</span><div class="gbtns" style="margin-top:8px"><button class="btn main" style="margin:0;width:auto" data-gresume>Weiterspielen</button><button class="btn" style="margin:0;width:auto" data-gdrop>Verwerfen</button></div></div>' : '') + onlineHtml() + '<div class="gcards">' +
-      ['wd', 'sd', 'c4', 'sv'].map(function (g) { var op = sv && sv.k === g; return '<div class="gc' + (op ? ' gopen' : '') + '"><h3>' + GINFO[g].t + (op ? ' <span class="gobadge">offen</span>' : '') + '</h3><p class="meta">' + (op ? '<b>Du hast hier noch ein Spiel offen</b> · ' + gsInfo(sv) : GINFO[g].d) + '</p><div class="gbtns">' + (op ? '<button class="btn main" style="margin:0;width:auto" data-gresume>Weiterspielen</button><button class="btn" style="margin:0;width:auto" data-setup="' + g + '">Neues Spiel</button>' : '<button class="btn main" style="margin:0;width:auto" data-setup="' + g + '">Spielen</button>') + '</div></div>'; }).join('') +
+      ['wd', 'sd', 'c4', 'sv'].map(function (g) { var op = sv && sv.k === g; return '<div class="gc' + (op ? ' gopen' : '') + '"><h3>' + GINFO[g].t + (op ? ' <span class="gobadge">offen</span>' : '') + '</h3><p class="meta">' + (op ? '<b>Du hast hier noch ein Spiel offen</b> · ' + gsInfo(sv) : GINFO[g].d) + '</p><div class="gbtns">' + (op ? '<button class="btn main" style="margin:0;width:auto" data-gresume>Weiterspielen</button><button class="btn" style="margin:0;width:auto" data-setup="' + g + '">Neues Spiel</button>' : '<button class="btn main" style="margin:0;width:auto" data-setup="' + g + '">Spielen</button>') + '</div></div>'; }).join('') + (window.ROUNDS ? ROUNDS.card() : '') +
       '</div>';
   }
   function renderOnlineBar() { var b = document.getElementById('gOnl'); if (b) b.innerHTML = (invitesIn.length ? '<p class="meta">' + esc(peerName(invitesIn[0])) + ' möchte mit dir spielen – nach diesem Spiel unter „Zurück“.</p>' : '') + watchBar(); }
