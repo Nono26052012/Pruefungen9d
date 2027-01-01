@@ -66,6 +66,8 @@
     ['Kollier', 'collum'], ['Advent', 'adventus'], ['fluktuieren', 'fluctus'], ['Agenda', 'agere'], ['Justiz', 'iustitia'], ['Potenz', 'potentia'], ['Institut', 'instituere'], ['imitieren', 'imitari'], ['Ambition', 'ambitio'], ['Publikum', 'publicus'], ['Instruktion', 'instruere'],
     ['Konfession', 'confiteri'], ['Aktion', 'actio'], ['Subjekt', 'subicere'], ['agitieren', 'agitare'], ['Kultur', 'colere'], ['Fragment', 'frangere'], ['Tangente', 'tangere'], ['addieren', 'addere'], ['Komponist', 'componere'], ['Deponie', 'deponere'], ['Konstitution', 'constituere'],
     ['Patient', 'pati'], ['Sequenz', 'sequi'], ['Veto', 'vetare'], ['Regent', 'regere'], ['Differenz', 'differre'], ['Defensive', 'defendere'], ['korrupt', 'corrumpere'], ['Kredit', 'credere'], ['Position', 'ponere'], ['reduzieren', 'reducere'], ['Tendenz', 'tendere'], ['Mission', 'mittere'], ['Skript', 'scribere']];
+  /* Infinitive, die beim Ursprungswort zusätzlich zur Form auf der Karte als richtig zählen: {Karte: Nebenform} */
+  var EX_ALT = { reverti: 'revertere' };
   /* [ab WS, Latein, richtige Übersetzungen (mit ; getrennt, die erste wird gezeigt), Tipp] */
   var EX_WE = [
     [96, 'Hoc multō melius est.', 'Das ist viel besser; Dies ist viel besser; Das ist um vieles besser', 'multō + Komparativ = viel …, um vieles … (nicht „mit viel“)'],
@@ -138,6 +140,8 @@
   }
   function exSa() { return EX_SA.filter(function (s) { return s[0] <= CUR; }); }
   function okLa(v, want) { var a = laN(v); return !!a && a === laN(want); }
+  function altOf(inf) { var k = Object.keys(EX_ALT).find(function (x) { return laN(x) === laN(inf); }); return k ? EX_ALT[k] : ''; }
+  function isAlt(v, f) { return !!f.alt && okLa(v, f.alt); }
   function okFw(v, t) { return okLa(v, t.la) || t.all.replace(/\([^)]*\)/g, '').split(',').some(function (p) { return p.trim().length > 2 && okLa(v, p); }); }
   function okWe(v, b) { return b.split(';').some(function (x) { return check(v, x.replace(/,/g, ' ')); }) || (b.indexOf(';') < 0 && check(v, b)); }
   function stForms(v) { var F = [{ l: '1. Person Präsens', w: v.f[0] }, { l: '1. Person Perfekt', w: v.f[1] }]; if (v.f[2]) F.push({ l: 'PPP (Form auf -um)', w: v.f[2] }); return F; }
@@ -150,7 +154,7 @@
     var fw = exFw(), used = {}; shuffle(fw.slice(0, 8)).concat(fw.slice(8)).forEach(function (f) { if (Object.keys(used).length < 2 && !used[f.la]) { used[f.la] = 1; var v = f.v, de = { l: 'Deutsche Bedeutung des lateinischen Wortes', w: f.b, k: 'de' };
       if (!v) { T.push({ k: 'f', t: '2) Latein lebt', q: f.q, F: [{ l: 'Lateinisches Ursprungswort (Grundform)', w: f.la, k: 'fw', all: f.all }, de] }); return; }
       /* Ursprungswort ist ein Verb: nur der Infinitiv zählt */
-      T.push({ k: 'f', t: '2) Latein lebt', q: f.q, F: [{ l: 'Lateinisches Ursprungswort (Infinitiv)', w: v.inf }, de],
+      T.push({ k: 'f', t: '2) Latein lebt', q: f.q, F: [{ l: 'Lateinisches Ursprungswort (Infinitiv)', w: v.inf, alt: altOf(v.inf) }, de],
         tip: /ī$/.test(v.inf) ? 'Dieses Verb hat im Präsens passive Formen, aber aktive Bedeutung. Deshalb endet der Infinitiv auf -ī und nicht auf -re: ' + v.inf + '.' : '' }); } });
     cu.slice(0, 3).concat(au.slice(0, 1), cu.slice(3), au.slice(1)).slice(0, 4).forEach(function (w) { T.push({ k: 'w', t: '3) Wendungen', q: w.q, tip: w.tip, F: [{ l: 'Übersetzung', w: w.b, k: 'we' }] }); });
     shuffle(exLt()).slice(0, 1).concat(shuffle(exSa()).slice(0, 1)).forEach(function (s) { T.push({ k: 's', t: s[4] ? '4) Satz aus dem Lektionstext' : '4) Satz übersetzen', q: s[1], de: s[2], P: s[3] }); });
@@ -188,8 +192,8 @@
     } else h += t.F.map(function (f, n) {
       var ok = r && r.ok[n];
       return '<label>' + esc(f.l) + '<input data-ldf="' + n + '"' + (n ? '' : ' id="ldIn"') + ' autocapitalize="off" autocorrect="off" spellcheck="false"' + (r ? ' readonly class="' + (ok ? 'ok' : 'no') + '" value="' + esc(r.v[n]) + '"' : '') + '></label>' +
-        (r && !ok ? '<div class="exs">✗ richtig: <b>' + esc(exShow(f)) + '</b>' + (f.k === 'de' || f.k === 'we' ? ' <button type="button" class="exown" data-ldexown="' + n + '">Ich hatte es richtig</button>' : '') + '</div>' : r && f.k ? '<div class="exs g">✓ ' + esc(f.k === 'fw' ? f.all : exShow(f)) + '</div>' : '');
-    }).join('') + (r && t.tip ? '<p class="meta">💡 ' + esc(t.tip) + '</p>' : '');
+        (r && !ok ? '<div class="exs">✗ richtig: <b>' + esc(exShow(f)) + '</b>' + (f.k === 'de' || f.k === 'we' ? ' <button type="button" class="exown" data-ldexown="' + n + '">Ich hatte es richtig</button>' : '') + '</div>' : r && isAlt(r.v[n], f) ? '<div class="exs g">✓ zählt auch. In eurem Wortschatz steht: <b>' + esc(f.w) + '</b></div>' : r && f.k ? '<div class="exs g">✓ ' + esc(f.k === 'fw' ? f.all : exShow(f)) + '</div>' : '');
+    }).join('') + (r && t.tip && !t.F.some(function (f, n) { return isAlt(r.v[n], f); }) ? '<p class="meta">💡 ' + esc(t.tip) + '</p>' : '');
     return h + '<button class="b" type="submit">' + (r ? (ui.k + 1 < ui.list.length ? 'Weiter' : 'Ergebnis') : t.k === 's' ? 'Lösung zeigen' : 'Prüfen') + '</button></form>' + (t.k === 's' || r ? '' : '<p class="meta">Längenstriche (ā, ē …) musst du nicht schreiben.</p>');
   }
   /* Ergebnis jeder fertigen Übungs-Ex für die Lernkurve merken: {Startzeit: {d: Tag, p: Prozent}} */
@@ -206,7 +210,7 @@
       if (t.k === 's') { var s = dlg.querySelector('#ldIn').value; if (!s.trim()) return; ui.R[ui.k] = { v: [s], ok: t.P.map(function () { return false; }) }; }
       else {
         var v = [].map.call(dlg.querySelectorAll('[data-ldf]'), function (x) { return x.value; }); if (!v.some(function (x) { return x.trim(); })) return;
-        ui.R[ui.k] = { v: v, ok: t.F.map(function (f, n) { return f.k === 'de' ? check(v[n], f.w) : f.k === 'we' ? okWe(v[n], f.w) : f.k === 'fw' ? okFw(v[n], { la: f.w, all: f.all }) : okLa(v[n], f.w); }) };
+        ui.R[ui.k] = { v: v, ok: t.F.map(function (f, n) { return f.k === 'de' ? check(v[n], f.w) : f.k === 'we' ? okWe(v[n], f.w) : f.k === 'fw' ? okFw(v[n], { la: f.w, all: f.all }) : okLa(v[n], f.w) || isAlt(v[n], f); }) };
       }
       return draw();
     }
