@@ -69,7 +69,7 @@ button:disabled{opacity:.45;cursor:default}
   </div>
   <div class="hilfe">
     <p><b>A / D</b> laufen</p><p><b>W / Leertaste</b> springen</p>
-    <p><b>Linksklick</b> schießen</p><p><b>Rechtsklick</b> blocken</p>
+    <p><b>Linksklick / Q</b> schießen</p><p><b>Rechtsklick / E</b> blocken</p>
     <p><b>Tab</b> Karten ansehen</p><p><b>M</b> Ton an/aus</p><p><b>Esc</b> Pausenmenü</p>
   </div>
 </section>
@@ -978,7 +978,7 @@ const $ = id => document.getElementById(id);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
 const mouse = {x:W / 2, y:H / 2};
 let held = 0, latch = 0, escOpen = false, tabOpen = false;
-const KEYS = {KeyA:B.L, ArrowLeft:B.L, KeyD:B.R, ArrowRight:B.R, KeyW:B.J, ArrowUp:B.J, Space:B.J};
+const KEYS = {KeyA:B.L, ArrowLeft:B.L, KeyD:B.R, ArrowRight:B.R, KeyW:B.J, ArrowUp:B.J, Space:B.J, KeyQ:B.S, KeyE:B.B};
 const inFight = () => role && meta && ['count', 'fight', 'end'].includes(meta.phase);
 function localInput() { const b = escOpen ? 0 : held | latch; latch = 0; return [b, mouse.x, mouse.y]; }
 const press = b => { held |= b; latch |= b; };

@@ -18,7 +18,7 @@
   function open() {
     if (ov) return; back = document.activeElement;
     ov = document.createElement('div'); ov.id = 'rounds'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Rounds');
-    ov.innerHTML = '<div class="rdt"><button type="button" data-rdclose>← Zurück zu den Spielen</button></div><iframe title="Rounds" src="rounds.html?v=202612291800" allow="autoplay"></iframe>';
+    ov.innerHTML = '<div class="rdt"><button type="button" data-rdclose>← Zurück zu den Spielen</button></div><iframe title="Rounds" src="rounds.html?v=202701011300" allow="autoplay"></iframe>';
     var f = ov.querySelector('iframe'); f.addEventListener('load', function () { try { f.contentWindow.focus(); } catch (e) {} });
     document.body.appendChild(ov); document.body.style.overflow = 'hidden';
   }
